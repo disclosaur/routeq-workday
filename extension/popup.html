@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой рабочий день · Яндекс Маршрутизация</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="popup.css">
+<script src="theme.js"></script>
+<script defer src="settings.js"></script>
+<script defer src="popup.js"></script>
+</head>
+<body>
+<header><div><h1>Мой рабочий день</h1><p>Вид кабинета</p></div></header>
+<fieldset class="theme-choices">
+<legend>Оформление</legend>
+<label><input name="rq-theme" type="radio" value="system" checked><span>Как в системе</span></label>
+<label><input name="rq-theme" type="radio" value="light"><span>Светлая</span></label>
+<label><input name="rq-theme" type="radio" value="dark"><span>Тёмная</span></label>
+</fieldset>
+<form hidden id="choose">
+<label for="company">Ссылка на кабинет или ID компании</label>
+<input id="company" type="text" autocomplete="off" placeholder="Вставьте ссылку или номер" required>
+<button type="submit">Показать раскладки</button>
+</form>
+<main hidden>
+<div id="native"></div>
+<h2>Мои раскладки</h2>
+<div id="layouts"></div>
+<section id="metrics" hidden>
+<label><input id="collect" type="checkbox"><strong id="metric-title"></strong></label>
+<p id="policy"></p><p id="delivery" role="status"></p>
+<details id="recent" hidden><summary>Посмотреть события</summary><pre></pre></details>
+</section>
+</main>
+<footer><span id="feedback" role="status">Загружаю раскладки…</span></footer>
+</body>
+</html>

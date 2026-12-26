@@ -1,0 +1,42 @@
+/* Local palette. These properties have no effect outside the opted-in workday. */
+:root[data-rq-theme] {
+  --rq-bg:#f3f6fa; --rq-card:#fff; --rq-inset:#f6f8fb; --rq-raised:#fff;
+  --rq-ink:#111821; --rq-copy:#223c59; --rq-sub:#48617f; --rq-link:#1158bf;
+  --rq-line:#d8e1eb; --rq-rule:#e4eaf1; --rq-control:#768aa2;
+  --rq-button:#e9f0f8; --rq-primary:#2d4664; --rq-primary-hover:#132941; --rq-on-primary:#fff;
+  --rq-blue:#105fcf; --rq-on-blue:#fff; --rq-link-bg:#eaf3ff;
+  --rq-hover:#e3edfa; --rq-focus:#1268d2; --rq-disabled:#475c76;
+  --rq-active:#126149; --rq-active-bg:#def4ea; --rq-warning:#914207; --rq-warning-bg:#ffeedb;
+  --rq-error:#ae2825; --rq-error-bg:#ffe8e6; --rq-ring:#256bd0; --rq-ring-rest:#e1ebfa;
+  --rq-grid:#dae6f05c; --rq-map:#f8fafc; --rq-shadow:#10274930;
+  --rq-toast:#192d48; --rq-toast-ink:#fff;
+  --rq-state-0:#273b55; --rq-state-1:#88b9f4; --rq-state-2:#935713;
+  --rq-state-3:#2874bf; --rq-state-4:#c5d2e3; --rq-state-5:#8493a8;
+  --rq-state-6:#d33c41; --rq-state-7:#be781a;
+}
+:root[data-rq-theme="dark"] {
+  --rq-bg:#10151d; --rq-card:#1a222e; --rq-inset:#141c27; --rq-raised:#253143;
+  --rq-ink:#f1f5fb; --rq-copy:#dce7f5; --rq-sub:#b2c2d7; --rq-link:#95c5ff;
+  --rq-line:#37465a; --rq-rule:#324052; --rq-control:#7287a2;
+  --rq-button:#29394d; --rq-primary:#9ac8ff; --rq-primary-hover:#bedcff; --rq-on-primary:#0c243e;
+  --rq-blue:#90c1ff; --rq-on-blue:#0c223d; --rq-link-bg:#203956;
+  --rq-hover:#2c4360; --rq-focus:#99d5ff; --rq-disabled:#adbed3;
+  --rq-active:#7deaca; --rq-active-bg:#143e38; --rq-warning:#ffc583; --rq-warning-bg:#472e1c;
+  --rq-error:#ffa59a; --rq-error-bg:#49272d; --rq-ring:#7cb5ff; --rq-ring-rest:#344660;
+  --rq-grid:#50668526; --rq-map:#142133; --rq-shadow:#0008;
+  --rq-toast:#31475f; --rq-toast-ink:#f6faff;
+  --rq-state-0:#ff9087; --rq-state-1:#62dace; --rq-state-2:#ffb16d;
+  --rq-state-3:#70b4ff; --rq-state-4:#b7c8e0; --rq-state-5:#8293ac;
+  --rq-state-6:#ffa590; --rq-state-7:#ffd26e;
+}
+html[data-rq-theme-wait] { background:#f3f6fa; }
+@media(prefers-color-scheme:dark){html[data-rq-theme-wait]{background:#1a222e}}
+/* Never hide the host page if the extension is unloaded during startup. */
+html[data-rq-theme-wait] body { animation:rq-initial-paint 160ms step-end }
+@keyframes rq-initial-paint{from{visibility:hidden}to{visibility:visible}}
+html[data-rq-theme="dark"][data-rq-cabinet],html[data-rq-theme="dark"] :where(.rq-ui,#rqwd-entry,#rqwd-launch){color-scheme:dark}
+html[data-rq-theme="light"][data-rq-cabinet],html[data-rq-theme="light"] :where(.rq-ui,#rqwd-entry,#rqwd-launch){color-scheme:light}
+html[data-rq-theme] :where(.rq-ui,#rqwd-launch,#rqwd-entry) ::selection{background:var(--rq-primary);color:var(--rq-on-primary)}
+@media(prefers-reduced-motion:reduce){
+  html[data-rq-theme] .rq-ui *{transition:none!important;scroll-behavior:auto!important}
+}

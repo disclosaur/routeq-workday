@@ -1,0 +1,329 @@
+/* Only the active workday and its verified, same-company documents opt in.
+   Keep the app's original light CSS, semantic colours, icons and image pixels. */
+html[data-rq-cabinet][data-rq-theme=dark],
+html[data-rq-cabinet][data-rq-theme=dark] :is(body,.app,.app__wrapper,.dashboard,.content) {
+  --bg-0:var(--rq-card); --bg-1:var(--rq-bg); --bg-2:var(--rq-raised);
+  --gray-bg:var(--rq-inset); --gray:var(--rq-sub); --dark:var(--rq-ink);
+  --blue:var(--rq-link); --blue-dimmed:var(--rq-link-bg);
+  --button-border-grey:var(--rq-control); --darken-hover:var(--rq-hover);
+  --backdrop:#060d19b8; --shadow:0 6px 24px var(--rq-shadow); --modal-box-shadow:var(--shadow);
+  color:var(--rq-ink)!important; background-color:var(--rq-bg)!important;
+  scrollbar-color:var(--rq-control) var(--rq-inset);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.dashboard,.dashboard-couriers,.dashboard-couriers-button,.map-active-courier__container){
+  --cancelled:var(--rq-state-0); --early-finished:var(--rq-state-1); --finished-late:var(--rq-state-2);
+  --late-finished:var(--rq-state-2); --finished:var(--rq-state-3); --sequenced:var(--rq-state-4);
+  --unsequenced:var(--rq-state-5); --late:var(--rq-state-6); --partially-finished:var(--rq-state-7);
+  --finished-rgb:112 180 255; --cancelled-rgb:255 144 135; --partially-finished-rgb:255 210 110;
+  --blue-dashed-outline:1px dashed var(--rq-focus);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.sidebar,.sidebar__container,.sidebar__header,.sidebar__footer,aside[aria-label="Демонстрационная страница"],
+  .menu-footer,.company-selector__body,.selector__bottom-container,.selector__search-label,.selector__show-all,.select-item,
+  .deliveries,.analytics-reports,.analytics-reports-dash,.analytics-reports-dash__dash,.import-file-card,.task-history,.task-history-table,
+  .courier-route,.courier-route-v2,.courier-route-table-v2,.couriers,.plan-fact,.courier-quality-report,.dashboard-couriers,
+  .dashboard-title,.dashboard-count,.bb-ui-orders-status-chart,.bb-ui-orders-status-chart__legend,.demo-table) {
+  color:var(--rq-ink)!important; background-color:var(--rq-card)!important; border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.sidebar__item,.sidebar__link,.sidebar__title,.dashboard-title__title-orders,.dashboard-count__total,
+  .dashboard-count__started,.bb-ui-orders-status-chart__label-count,.bb-ui-form-control__label-text,.ui-modal__title,.task-history__title,
+  .courier-route__title,.bb-ui-drop-down__single-value,.bb-ui-drop-down__input,.bb-ui-multi-select__single-value,.bb-ui-multi-select__input) {
+  color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.dashboard-title__title,.demo-table td:nth-child(2),.sidebar__item_active,
+  .content a[href]:not(:where(.rq-ui *,.rq-ui,.bb-ui-button)),.ui-modal__body a[href],.bb-ui-link) {color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ui-modal__sub-title,.bb-ui-orders-status-chart__label,.bb-ui-orders-status-chart__label-subTitle,
+  .bb-ui-form-control__hint-text,.bb-ui-drop-down__placeholder,.bb-ui-multi-select__placeholder,.bb-ui-drop-down__indicator,
+  .bb-ui-multi-select__indicator,.react-datepicker__day-name,.react-datepicker__day--outside-month,.sidebar__subtitle) {
+  color:var(--rq-sub)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.select-item_current,.select-item:hover:not(.select-item_disabled),.selector__show-all:hover){
+  color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.sidebar a,.menu-footer a,.bb-ui-orders-status-chart__label-title){color:var(--rq-copy)!important}
+
+/* The chart uses compiled colours. Keep its palette in sync with all route cells. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_cancelled,.bb-ui-orders-status-chart__col_category_cancelled){background-color:var(--rq-state-0)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_early-finished,.bb-ui-orders-status-chart__col_category_early-finished){background-color:var(--rq-state-1)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_late-finished,.bb-ui-orders-status-chart__col_category_late-finished){background-color:var(--rq-state-2)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_finished,.bb-ui-orders-status-chart__col_category_finished){background-color:var(--rq-state-3)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_sequenced,.bb-ui-orders-status-chart__col_category_sequenced){background-color:var(--rq-state-4)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_unsequenced,.bb-ui-orders-status-chart__col_category_unsequenced){background-color:var(--rq-state-5)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_late,.bb-ui-orders-status-chart__col_category_late){background-color:var(--rq-state-6)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-orders-status-chart__label-circle_category_partially-finished,.bb-ui-orders-status-chart__col_category_partially-finished){background-color:var(--rq-state-7)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-couriers-button[class*="_category_"]:not(.dashboard-couriers-button_photo_missing,.dashboard-couriers-button_category_late){
+  color:var(--rq-on-primary)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-couriers-button_category_late {
+  color:var(--rq-error)!important;background-color:var(--rq-error-bg)!important;border-color:var(--rq-error)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-couriers-button_photo_missing{color:var(--rq-ink)!important}
+
+/* Data grids, sticky columns and virtualised rows. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-data-table,.bb-ui-data-table-2__table,.bb-ui-data-table__tbody-tr,.bb-ui-data-table__td,
+  .bb-ui-data-table-2__tr,.bb-ui-data-table-2__td,.dashboard-couriers__table-row,.dashboard-couriers__table-cell,
+  .react-grid-Canvas,.react-grid-Grid,.react-grid-Row,.react-grid-Cell,.react-grid-Viewport,.react-grid-Main,.react-grid-Cell__value,
+  .content table:not(.demo-table),.content tbody td:not(:where(.demo-table *)),.ui-modal__body td) {
+  color:var(--rq-ink)!important; background-color:var(--rq-card)!important; border-color:var(--rq-rule)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.demo-table th,.content th,.bb-ui-data-table__thead-tr,.bb-ui-data-table__th,
+  .bb-ui-data-table-2__thead,.bb-ui-data-table-2__th,.react-grid-Header,.react-grid-HeaderCell,.react-grid-HeaderRow,
+  .dashboard-couriers__table-header,.task-history-table__header,.ui-modal__body th) {
+  color:var(--rq-copy)!important; background-color:var(--rq-inset)!important; border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .demo-table td{border-color:var(--rq-rule)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .demo-table tr:nth-child(even){background:var(--rq-inset)}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.demo-table tbody tr:hover,.dashboard-couriers__table-row:hover,.dashboard-couriers__table-row:hover .dashboard-couriers__table-cell,
+  .bb-ui-data-table__tbody-tr:hover .bb-ui-data-table__td,.bb-ui-data-table-2__tr_clickable:hover,.bb-ui-data-table-2__tr_clickable:hover .bb-ui-data-table-2__td,
+  .react-grid-Row:hover .react-grid-Cell,.content tbody tr:hover td,.sidebar__item:hover) {background-color:var(--rq-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.react-grid-Cell--selected,.react-grid-Cell--selected:focus,.sidebar__item_active,
+  .content [role=row][aria-selected=true],.content [role=row][aria-selected=true] [role=gridcell]) {
+  color:var(--rq-ink)!important;background-color:var(--rq-link-bg)!important;box-shadow:inset 3px 0 var(--rq-focus);
+}
+
+/* Dialogs, notifications and portalled choice lists live outside .app. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ui-modal__container,.ui-modal__body,.ui-modal__header,.ui-modal__footer,.ui-modal__footer_has-border,
+  .errors-panel,.bb-ui-drop-down__menu,.bb-ui-drop-down__menu-list,.bb-ui-multi-select__menu,.bb-ui-multi-select__menu-list,
+  .bb-ui-drop-down__option,.bb-ui-multi-select__option,.ui-datepicker-calendar-container,.react-datepicker,.react-datepicker__month-container,
+  [role=dialog],[role=listbox],[role=menu],[role=tooltip],.bb-ui-tooltip,.bb-ui-popover,.bb-ui-popup) {
+  color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ui-modal__container,.bb-ui-drop-down__menu,.bb-ui-multi-select__menu,.react-datepicker,.errors-panel) {
+  box-shadow:0 0 0 1px var(--rq-line),0 12px 32px var(--rq-shadow)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.react-datepicker__header,.react-datepicker__time-container .react-datepicker__time,
+  .react-datepicker__month-dropdown,.react-datepicker__year-dropdown,.bb-ui-multi-select__multi-value,.bb-ui-drop-down__multi-value,
+  .bb-ui-multi-select__multi-value__label,.bb-ui-drop-down__multi-value__label) {
+  color:var(--rq-copy)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.react-datepicker__current-month,.react-datepicker__day:not(.react-datepicker__day--outside-month),
+  .react-datepicker-time__header,.react-datepicker__month-text,.react-datepicker__year-text,[role=menuitem],[role=option]){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-drop-down__option--is-focused,.bb-ui-multi-select__option--is-focused,
+  [role=option]:hover,[role=menuitem]:hover,.react-datepicker__day:hover,.react-datepicker__day--keyboard-selected,.react-datepicker__day--in-range,
+  .react-datepicker__year-text:hover,.react-datepicker__month-text:hover){background-color:var(--rq-hover)!important;color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-drop-down__option--is-selected,.bb-ui-multi-select__option--is-selected,[role=option][aria-selected=true],
+  .react-datepicker__day--selected,.react-datepicker__day--range-start,.react-datepicker__day--range-end,.react-datepicker__day--selected:hover) {
+  background-color:var(--rq-primary)!important;color:var(--rq-on-primary)!important;font-weight:600;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .react-datepicker__day--today{box-shadow:inset 0 0 0 1px currentColor}
+
+/* Native widgets keep their behaviour. Never override extension fields or map artwork. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.demo-filter,.bb-ui-text-input,.bb-ui-text-input__input,.bb-ui-drop-down__control,
+  .bb-ui-multi-select__control,.bb-ui-textarea,.bb-ui-textarea__textarea,select,textarea,option,
+  input:not([type=checkbox],[type=radio],[type=range],[type=submit],[type=button],[type=color])):not(:where(.rq-ui *)) {
+  color:var(--rq-ink)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-control)!important;caret-color:var(--rq-focus);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-drop-down__value-container,.bb-ui-multi-select__value-container) input{background:transparent!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(input,textarea):not(:where(.rq-ui *))::placeholder{color:var(--rq-sub)!important;opacity:1}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.demo-button,.bb-ui-button,.button3,.ui-button,.bb-ui-icon-button,.sidebar__button,
+  button:not([class]),.ui-modal__close,.bb-ui-tabs__tab):not(:where(.rq-ui *,.rq-ui)){
+  color:var(--rq-copy)!important;background-color:var(--rq-button)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.demo-button,.bb-ui-button,.ui-button,.bb-ui-icon-button,.bb-ui-tabs__tab):hover:not(:disabled) {
+  background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-button_priority_primary,.button3_theme_action,
+  .ui-button_primary,.bb-ui-tabs__tab_active,[role=tab][aria-selected=true],.bb-ui-button[aria-pressed=true]):not(:disabled,.bb-ui-button_disabled){
+  color:var(--rq-on-primary)!important;background-color:var(--rq-primary)!important;border-color:var(--rq-primary)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-button_priority_primary,.button3_theme_action):hover:not(:disabled,.bb-ui-button_disabled){background-color:var(--rq-primary-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.errors-panel__error,.bb-ui-form-control__error-text,.bb-ui-form-control_invalid .bb-ui-form-control__hint-text,
+  .bb-ui-button_priority_primary.bb-ui-button_negative,.button3_theme_danger,.ui-button_danger):not(:disabled,.bb-ui-button_disabled){
+  color:var(--rq-error)!important;background-color:var(--rq-error-bg)!important;border-color:var(--rq-error)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-form-control_invalid input,.bb-ui-drop-down_invalid .bb-ui-drop-down__control,
+  .bb-ui-form-control_invalid .bb-ui-text-input,[aria-invalid=true]){border-color:var(--rq-error)!important;box-shadow:0 0 0 1px var(--rq-error)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-multi-select__option--is-disabled,.bb-ui-drop-down__option--is-disabled,
+  .bb-ui-button_disabled,.bb-ui-button_disabled:hover,.react-datepicker__day--disabled,.react-datepicker__day--disabled:hover,[aria-disabled=true],button:disabled,input:disabled,select:disabled):not(:where(.rq-ui *)) {
+  color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;cursor:not-allowed;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(button,input,textarea,select,a,[tabindex]):not(:where(.rq-ui *,.rq-ui)):focus-visible,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-drop-down__control--menu-is-open,.bb-ui-multi-select__control--menu-is-open){
+  outline:2px solid var(--rq-focus)!important;outline-offset:2px;
+}
+
+/* Cabinet forms. The design system draws each field on its own surface,
+   with a separate placeholder, clear button and fading edge. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.orders,.orders__toolbox,.orders__toolbox-item,.orders__chips-wrapper,.orders .page-title,
+  .auth__stub,.auth__form,.auth__stub-title,.auth__form .form-control__input) {
+  background-color:var(--rq-card)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.auth__stub-description,.form-control__label,.bb-ui-field-label,.task-history-filters__with-routes-toggle-text,
+  .bb-ui-checkbox__label,.bb-ui-toggle-switch__label,.ui-datepicker-calendar-container__sidebar-button) {color:var(--rq-copy)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .date-presets__preset{color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .text-date-picker__date{color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .text-date-picker__date:hover{color:var(--rq-primary-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .date-presets__preset.date-presets__preset_selected{color:var(--rq-ink)!important;text-decoration:underline;text-underline-offset:3px}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field,.bb-ui-text-field__reset-btn,.bb-ui-picker,.bb-ui-drop-down,.bb-ui-select-button,
+  .bb-ui-select-button__control,.bb-ui-select-button__button,.bb-ui-search-input__button,.bb-ui-search-input__control,
+  .bb-ui-search-input__reset-button,.bb-ui-chips-picker,.bb-ui-chips-tabs__tab) {
+  background-color:var(--rq-inset)!important;color:var(--rq-ink)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field__control,.bb-ui-picker__text-container,.bb-ui-picker__text,.bb-ui-drop-down__value-container,
+  .bb-ui-drop-down__input-container,.bb-ui-select-button__value-container,.bb-ui-select-button__single-value,
+  .bb-ui-search-input__input,.import-xlsx-selector-control__content){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field__placeholder-container,.bb-ui-text-field__placeholder,.bb-ui-text-field__icon,.bb-ui-picker__placeholder,
+  .bb-ui-picker__icon,.bb-ui-drop-down__placeholder-container,.bb-ui-drop-down__indicators,.bb-ui-select-button__select-button-indicator,
+  .bb-ui-search-input__icon,.bb-ui-search-input__placeholder,.bb-ui-search-input__message-text,.bb-ui-chips-picker__icon,
+  .column-settings-button__icon,.filter__icon,.bb-ui-eye-filter__search-icon,.import-xlsx-selector-control__icon){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-drop-down__drop-down-indicator path,.bb-ui-select-button__select-button-indicator){fill:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-select-button__control--menu-is-open,.bb-ui-select-button__control:hover){
+  border-color:var(--rq-focus)!important;background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-text-field:has(.bb-ui-text-field__placeholder-container) .bb-ui-text-field__control::placeholder{opacity:0!important}
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-text-field__gradient{background-image:linear-gradient(to right,transparent,var(--rq-inset))!important}
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-picker :is(.bb-ui-picker__counter,.bb-ui-counter_custom,.bb-ui-counter_theme_light){
+  --bb-ui-counter-bg:var(--rq-link-bg);--bb-ui-counter-color:var(--rq-link);
+  color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-picker_popup-open,.bb-ui-chips-picker_picked,.bb-ui-chips-tabs__tab_selected){
+  color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;border-color:var(--rq-link)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field__reset-btn,.bb-ui-picker,.bb-ui-select-button__button,.bb-ui-chips-picker,.bb-ui-chips-tabs__tab,
+  .bb-ui-search-input__button,.bb-ui-search-input__reset-button,.ui-datepicker-calendar-container__sidebar-button):hover:not(:disabled,[aria-disabled=true],.bb-ui-chips-picker_disabled){
+  color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;border-color:var(--rq-focus)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field,.bb-ui-search-input__control,.bb-ui-select-button__control,.bb-ui-drop-down__control):focus-within,
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-picker_popup-open {
+  outline:2px solid var(--rq-focus)!important;outline-offset:2px;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field,.bb-ui-search-input__control,.bb-ui-select-button__control,.bb-ui-drop-down__control):focus-within input:focus-visible{
+  outline:none!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field_invalid,.bb-ui-picker_invalid,.bb-ui-drop-down_invalid .bb-ui-drop-down__control){
+  border-color:var(--rq-error)!important;box-shadow:0 0 0 1px var(--rq-error)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-field-label_invalid,.form-control__error,.bb-ui-text-field__placeholder-required,.bb-ui-text-field_invalid .bb-ui-text-field__placeholder,
+  .bb-ui-picker_invalid .bb-ui-picker__placeholder,.bb-ui-picker_invalid .bb-ui-picker__text){color:var(--rq-error)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-picker_invalid .bb-ui-picker__counter{
+  color:var(--rq-error)!important;background-color:var(--rq-error-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-text-field_disabled,.bb-ui-text-field_readOnly,.bb-ui-chips-picker_disabled,.bb-ui-picker:disabled .bb-ui-picker__text,
+  .bb-ui-text-field_disabled .bb-ui-text-field__control){color:var(--rq-disabled)!important;border-color:var(--rq-line)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .ui-datepicker-calendar-container__warning{color:var(--rq-warning)!important;background-color:var(--rq-warning-bg)!important}
+
+/* Portals and the inline background on the virtualised list viewport. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-tooltip-content,.depot-input__overlay-content,.depot-input__list,.shipping-depot-filter__overlay-content,
+  .observer-company-filter__overlay-content,.bb-ui-eye-filter__overlay .app-tooltip-inner,.bb-ui-select-button__menu,
+  .bb-ui-select-button__menu-list,.bb-ui-search-input__menu,.ui-datepicker-calendar-container__calendar),
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-eye-filter__list,.depot-input__list,.task-type-selector__list)>div {
+  color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-eye-filter__list-item,.depot-input__list-item,.task-type-selector__list-item)::before{
+  background-image:linear-gradient(to right,transparent,var(--rq-raised))!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-select-button__option,.bb-ui-search-input__option,.bb-ui-multi-select__option-label,
+  .bb-ui-eye-filter__list .bb-ui-eye-checkbox,.depot-input__list .bb-ui-eye-checkbox,.task-type-selector__list .bb-ui-eye-checkbox):where(:not([aria-selected=true],[aria-disabled=true])){
+  color:inherit!important;background-color:transparent!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-select-button__option--is-focused,.bb-ui-search-input__option--is-focused,.bb-ui-drop-down__option:hover,
+  .bb-ui-select-button__option:hover,.bb-ui-search-input__option:hover,.bb-ui-eye-filter__list-item:hover,
+  .depot-input__list-item:hover,.task-type-selector__list-item:hover):where(:not([aria-selected=true],[aria-disabled=true],
+  .bb-ui-drop-down__option--is-disabled,.bb-ui-select-button__option--is-disabled,.bb-ui-search-input__option--is-disabled)){
+  color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-select-button__option--is-selected,.bb-ui-search-input__option--is-selected,.bb-ui-drop-down__option--is-selected):not([aria-disabled=true]){
+  color:var(--rq-on-primary)!important;background-color:var(--rq-primary)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-select-button__option--is-disabled,.bb-ui-search-input__option--is-disabled,.bb-ui-drop-down__option--is-disabled,[role=option][aria-disabled=true]){
+  color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;
+}
+
+/* Sticky header and floating row actions belong to the courier table, not a generic grid. */
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-couriers-table__header{background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.dashboard-couriers-table__header-cell,.dashboard-couriers-table__header-title){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-couriers-table__cell{color:var(--rq-copy)!important;border-color:var(--rq-rule)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.dashboard-couriers-table__wrap-button:hover,.dashboard-couriers-table__row:hover,.dashboard-couriers-table__row-actions){
+  color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.dashboard-couriers-table__resizer:hover,.dashboard-couriers-table__resizer_resizing)::after{background-color:var(--rq-focus)!important}
+
+/* Navigation, including the sticky Help group and optional seasonal scene.
+   Do not recolour profile pictures, the product icon or the entire sidebar. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.menu-group_is-sticky-bottom,.menu-item__wrap_is-stable,.menu-drop-down-list){
+  background-color:var(--rq-card)!important;color:var(--rq-copy)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .menu-group_is-sticky-bottom{box-shadow:0 -1px 0 var(--rq-rule)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.menu-item,.user-menu-item,.user-menu-item__title,.select-item__title){color:var(--rq-copy)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.menu-item__icon-container,.menu-item__child-container,.select-item__description){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.menu-item:hover,.user-menu-item_open-mode:hover){
+  background-color:var(--rq-hover)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .menu-item.menu-item_is-active{
+  background-color:var(--rq-link-bg)!important;color:var(--rq-ink)!important;box-shadow:inset 3px 0 var(--rq-focus);
+}
+html[data-rq-cabinet][data-rq-theme=dark] .menu-item_is-active :is(.menu-item__icon-container,.menu-item__child-container){color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .menu-footer .logo-container__logo_variant_text_only{filter:brightness(0) invert(1)}
+html[data-rq-cabinet][data-rq-theme=dark] .select-item_winter .winter-scene{filter:brightness(.38) saturate(.8)}
+html[data-rq-cabinet][data-rq-theme=dark] .select-item_winter :is(.select-item__title,.select-item__description){color:var(--rq-ink)!important;text-shadow:0 1px 3px var(--rq-bg)}
+html[data-rq-cabinet][data-rq-theme=dark] .select-item :is(.select-item__control,.select-item__letter-icon-wrapper,.select-item__letter-icon){
+  background-color:var(--rq-raised)!important;color:var(--rq-link)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .select-item_winter .select-item__control>svg path{fill:var(--rq-link)!important}
+
+/* Monitoring uses v3. Its tile layer also holds canvases with application data.
+   Scope the tone adjustment to raster tiles, leaving the canvases untouched. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ymap-couriers-positions__map-container,.ymap3_layerType_default){background-color:var(--rq-map)!important}
+@media (forced-colors:none){
+  html[data-rq-cabinet][data-rq-theme=dark] :is([data-test-anchor="monitoring-map-page-view"],.ymap-couriers-positions__map-container,.ymap3_layerType_default)
+    .ymaps3x0--tile-layer__container img:not([src*="satellite" i],[src*="sat0" i],[src*="l=sat" i]){
+    filter:invert(.92) hue-rotate(180deg) saturate(.68) brightness(.93)!important;
+  }
+  html[data-rq-cabinet][data-rq-theme=dark] .ymaps3x0--zoom-control :is(.ymaps3x0--zoom-control__in:not(.ymaps3x0--zoom-control__dark-in),.ymaps3x0--zoom-control__out:not(.ymaps3x0--zoom-control__dark-out)){
+    filter:invert(1);
+  }
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ymaps3x0--control__background,.ymaps3x0--zoom-control .ymaps3x0--control-button,
+  .map-couriers-positions-controllers__right .settings-button,.settings-button__overlay,.map-active-courier__container,.ymap3__hint){
+  color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.ymaps3x0--zoom-control .ymaps3x0--control-button:hover,.map-couriers-positions-controllers__right .settings-button:hover){
+  background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .map-resizing-handle__handle>g path:is([fill="white"],[fill="#fff" i],[fill="#ffffff" i]){fill:var(--rq-card)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .map-resizing-handle__handle>g>path:last-child{fill:var(--rq-control)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-status-selector__drop-down{background-color:var(--rq-inset)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-status-selector__single-value,.map-current-date__text,.map-active-courier__status-item_time){color:var(--rq-copy)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.settings-button__icon,.courier-online-status_status_all){color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-online-status_status_online,
+  .map-active-courier__status-item:has(.courier-online-status_status_online)+.map-active-courier__status-item){color:var(--rq-active)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-online-status_status_offline,
+  .map-active-courier__status-item:has(.courier-online-status_status_offline)+.map-active-courier__status-item){color:var(--rq-error)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-online-status_status_noData,.map-couriers-positions-table__not-found-title,
+  .map-active-courier__status-item:has(.courier-online-status_status_noData)+.map-active-courier__status-item){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .orders-statuses-metrics_cancelled{--order-status-color:var(--rq-state-0)}
+html[data-rq-cabinet][data-rq-theme=dark] .orders-statuses-metrics_unsequenced{--order-status-color:var(--rq-state-5)}
+html[data-rq-cabinet][data-rq-theme=dark] .map-couriers-positions-table .map-couriers-positions-table__row_hovered :is(.react-grid-Row,.react-grid-Cell,.react-grid-Cell__value){
+  background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .map-couriers-positions-table__row_hovered .react-grid-Cell__value>div>span>div::before{
+  background-image:linear-gradient(270deg,var(--rq-hover),transparent)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .settings-button__overlay.bb-ui-tooltip{background-color:transparent!important}
+html[data-rq-cabinet][data-rq-theme=dark] .settings-button__overlay .bb-ui-tooltip__icon{color:var(--rq-raised)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row:hover,.bb-ui-columns-settings-row_isDragging,
+  .column-settings-overlay__footer .button-v2_priority_secondary){
+  color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row_isLocked,.column-settings-overlay__footer .button-v2_priority_secondary:disabled){
+  color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;
+}
+
+/* Only the v2 base tile pane. Never filter markers, vehicle tracks, photos,
+   controls, credits, or the container of a third-party document. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-route__map,.rq-workday-atlas,[class*="ymaps-2-"][class$="-map"]){background-color:var(--rq-map)!important}
+@media (forced-colors:none){
+  html[data-rq-cabinet][data-rq-theme=dark] [class*="ymaps-2-"][class*="-ground-pane"]:not(:has(img[src*="sat0"],img[src*="satellite"],img[src*="l=sat"])){
+    filter:invert(.93) hue-rotate(177deg) saturate(.72) brightness(.88);
+  }
+}
+
+/* Accessible offline example. The native status legend remains owned by the app. */
+html[data-rq-cabinet] :is(.demo-table th,aside[aria-label="Демонстрационная страница"]){color:var(--rq-sub)}
+html[data-rq-cabinet] aside[aria-label="Демонстрационная страница"] b{background:var(--rq-link-bg);color:var(--rq-link)}
+html[data-rq-cabinet] :is(.demo-filter,.demo-button){border-color:var(--rq-control)}
+html[data-rq-cabinet] .demo-filter::placeholder{color:var(--rq-sub);opacity:1}
+html[data-rq-cabinet][data-rq-fixture] .bb-ui-orders-status-chart__label{color:var(--rq-sub)}
+html[data-rq-cabinet] .demo-dot[data-status="0"]{border-radius:1px;transform:rotate(45deg) scale(.8)}
+html[data-rq-cabinet] .demo-dot[data-status="4"]{box-shadow:inset 0 0 0 2px var(--rq-sub),inset 0 0 0 4px var(--rq-card);border-radius:50%}
+html[data-rq-cabinet] .demo-dot[data-status="5"]{border-radius:1px;box-shadow:inset 0 0 0 1px var(--rq-sub)}
+html[data-rq-cabinet] .demo-dot[data-status="6"]{clip-path:polygon(50% 0,100% 100%,0 100%)}

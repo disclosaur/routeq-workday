@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "Мой рабочий день для Яндекс Маршрутизации",
+  "description": "Неофициальное расширение для настройки мониторинга. Раскладки по компаниям, общая карта, светлая и тёмная темы.",
+  "version": "0.10.2",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Выбрать вид · Яндекс Маршрутизация"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://yandex.ru/courier/companies/*"
+      ],
+      "js": [
+        "settings.js",
+        "analytics.js",
+        "history.js",
+        "trips-gps.js",
+        "trips.js",
+        "workspace.js"
+      ],
+      "css": [
+        "workspace.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://yandex.ru/courier/companies/*/depots/*/couriers/*/routes/*"
+      ],
+      "js": [
+        "trips-map.js"
+      ],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://yandex.ru/courier/companies/*"
+      ],
+      "js": [
+        "theme.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://yandex.ru/courier/companies/*"
+      ],
+      "css": [
+        "theme.css",
+        "cabinet.css"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; connect-src 'none'",
+    "sandbox": "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; connect-src 'none'; img-src 'none'; frame-src 'none'; object-src 'none'"
+  },
+  "minimum_chrome_version": "116",
+  "sandbox": {
+    "pages": [
+      "frame.html"
+    ]
+  }
+}

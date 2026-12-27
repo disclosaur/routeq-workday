@@ -327,3 +327,17 @@ html[data-rq-cabinet] .demo-dot[data-status="0"]{border-radius:1px;transform:rot
 html[data-rq-cabinet] .demo-dot[data-status="4"]{box-shadow:inset 0 0 0 2px var(--rq-sub),inset 0 0 0 4px var(--rq-card);border-radius:50%}
 html[data-rq-cabinet] .demo-dot[data-status="5"]{border-radius:1px;box-shadow:inset 0 0 0 1px var(--rq-sub)}
 html[data-rq-cabinet] .demo-dot[data-status="6"]{clip-path:polygon(50% 0,100% 100%,0 100%)}
+
+/* The name and number have their own foreground, independent of the link. */
+html[data-rq-cabinet][data-rq-theme=dark] .couriers-list .couriers-line__details-name{color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .couriers-list :is(.couriers-line__details-number,.couriers-list__title-label){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .couriers-list .couriers-line__item:hover{background-color:var(--rq-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .couriers-list .couriers-line__details:is(:hover,:focus-visible) .couriers-line__details-name{color:var(--rq-link)!important}
+
+/* The report paints the search field's padding and bottom border on its wrapper. */
+html[data-rq-cabinet][data-rq-theme=dark] .deliveries__toolbox .filter .react-tagsinput{
+  background-color:var(--rq-inset)!important;color:var(--rq-ink)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .deliveries__toolbox .filter .react-tagsinput:is(:hover,:focus-within){border-color:var(--rq-focus)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .deliveries__toolbox .filter .react-tagsinput:focus-within{outline:2px solid var(--rq-focus)!important;outline-offset:2px}
+html[data-rq-cabinet][data-rq-theme=dark] .deliveries__toolbox .filter .react-tagsinput:focus-within input:focus-visible{outline:none!important}

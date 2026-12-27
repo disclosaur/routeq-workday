@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='0.10.4';
+const VERSION='0.10.6';
 if(window.top!==window)return;
 const mock=document.documentElement.hasAttribute('data-rq-fixture') && location.hostname!=='yandex.ru';
 if(mock && !['file:','http:','https:'].includes(location.protocol))return;
@@ -326,7 +326,7 @@ function expandControl(card,item,id){
       card.removeAttribute('popover');return notice('Разворот блока недоступен в этом браузере.');
     }
     hit('expand',id);
-    item.expanded=true;
+    item.expanded=true;item.start?.();
     control.textContent='Свернуть';
     control.setAttribute('aria-expanded','true');
     control.focus({preventScroll:true});
@@ -355,10 +355,10 @@ function expandControl(card,item,id){
 function disposeSection(k){
   const item=sections.get(k);
   if(!item)return;
-  item.dispose?.();
+  item.unwatchMap?.();item.dispose?.();
   item.collapse?.(false);
   if(item.onEscape)document.removeEventListener('keydown',item.onEscape);
-  clearTimeout(item.timer);item.observer?.disconnect();
+  clearTimeout(item.timer);
   item.frame?.remove();
   item.inner.replaceChildren();
   sections.delete(k);
@@ -382,6 +382,34 @@ function showMockSection(k,host){
 }
 // Mount the existing page in its own document to preserve React, forms and map handlers.
 // Only the fixed routes above are accepted. Never copy page contents into storage.
+// The cabinet owns filters, viewport and drafts in its standalone map. Reclaim
+// only an untouched map at the original URL, never a form or an opened card.
+function watchIdleMap(item,doc,current){
+  if(item.mapUsed||item.unwatchMap||doc.URL!==item.url)return;
+  const {frame,host}=item;
+  const events=['pointerdown','wheel','keydown','input','change','click','focusin'];
+  const pin=()=>{item.mapUsed=true;item.unwatchMap?.()};
+  const lifetime=globalThis.RQWorkday.mapLifetime(host,current,()=>{
+    if(item.frame!==frame||!frame.isConnected||item.expanded||document.activeElement===frame||
+       frame.contentDocument!==doc||doc.URL!==item.url||doc.querySelector('[role="dialog"],dialog[open],.ui-modal'))return pin();
+    item.unwatchMap();
+    clearTimeout(item.timer);
+    frame.onload=frame.onerror=null;
+    item.frame=null;frame.remove();
+    // Require a visible block or explicit click before resuming. Otherwise a
+    // parked frame just outside the viewport would reload on every timeout.
+    sectionLoads.add('map',item,true);
+  },()=>{});
+  item.unwatchMap=()=>{
+    lifetime.stop();
+    document.removeEventListener('visibilitychange',lifetime.visibility);
+    for(const event of events)doc.removeEventListener(event,pin,true);
+    item.unwatchMap=null;
+  };
+  for(const event of events)doc.addEventListener(event,pin,{capture:true,passive:true});
+  document.addEventListener('visibilitychange',lifetime.visibility);
+  lifetime.setActive(true);
+}
 function embedSection(k,item){
   const finishSection=timed('section_loaded',sectionId(k));
   const {host,url}=item;
@@ -398,7 +426,8 @@ function embedSection(k,item){
     disposeSection(k);renderSections();sections.get(k)?.start?.();
   }
   function failed(reason){
-    clearTimeout(item.timer);
+    if(item.frame!==frame)return;
+    clearTimeout(item.timer);item.unwatchMap?.();item.release();
     if(!current())return;
     finishSection(reason.includes('20 секунд')?'timeout':'unavailable');
     frame.remove();item.frame=null;
@@ -409,8 +438,9 @@ function embedSection(k,item){
     host.replaceChildren(div('rq-caption',reason),row);
   }
   function inspect(){
+    if(item.frame!==frame)return;
     clearTimeout(item.timer);
-    if(!current())return;
+    if(!current())return item.release();
     try{
       const doc=frame.contentDocument;
       if(!doc)return failed('Встроенный просмотр недоступен. Проверьте доступ к разделу.');
@@ -434,7 +464,9 @@ function embedSection(k,item){
             : page.classList.contains('import-file-card')||q(page,':scope > :not(.stub):not(.paranja)');
           if(ready){
             if(item.onEscape)doc.addEventListener('keydown',item.onEscape);
-            finishSection();message.remove();frame.classList.add('rq-loaded');return;
+            item.release();finishSection();message.remove();frame.classList.add('rq-loaded');
+            if(k==='map')watchIdleMap(item,doc,current);
+            return;
           }
         }
       }
@@ -449,6 +481,84 @@ function embedSection(k,item){
   item.until=Date.now()+20000;
   item.timer=setTimeout(inspect,350);
 }
+// Limit starts, never evict a running form. One slot stays free for visible work
+// when only off-screen preloads are waiting. Observers belong to this dashboard.
+function sectionQueue(root){
+  const pending=new Map(),loading=new Set();
+  let tick,restore,pressure,slow=false,sequence=0;
+  function refresh(){
+    if(!tick&&pending.size&&!document.hidden)tick=setTimeout(drain,0);
+  }
+  function observe(field,options){
+    if(!window.IntersectionObserver)return;
+    return new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const item=pending.get(entry.target);
+        if(item)item[field]=entry.isIntersecting;
+      }
+      refresh();
+    },options);
+  }
+  const visible=observe('visible',{root});
+  const nearby=observe('near',{root,rootMargin:'160px 0px'});
+  if(window.PerformanceObserver?.supportedEntryTypes?.includes('longtask')){
+    pressure=new PerformanceObserver(list=>{
+      if(!pending.size||!list.getEntries().some(entry=>entry.duration>=120))return;
+      slow=true;
+      clearTimeout(restore);
+      restore=setTimeout(()=>{slow=false;refresh()},3000);
+    });
+    pressure.observe({type:'longtask'});
+  }
+  function remove(item){
+    pending.delete(item.host);
+    visible?.unobserve(item.host);nearby?.unobserve(item.host);
+    item.start=null;
+  }
+  function drain(){
+    clearTimeout(tick);tick=null;
+    if(document.hidden||root!==container||!root.isConnected||!onDash())return;
+    const ranked=[...pending.values()].filter(i=>i.requested||i.visible||i.near)
+      .sort((a,b)=>b.requested-a.requested||Number(b.visible)-Number(a.visible));
+    for(const item of ranked){
+      if(loading.size>=(slow&&!item.requested?1:2))break;
+      if(!item.requested&&!item.visible&&(slow||loading.size))break;
+      const k=item.section;
+      if(!item.host.isConnected||sections.get(k)!==item||!space().visible.includes(sectionId(k))||
+         item.layout!==config.active||item.url!==sectionURL(k))continue;
+      remove(item);
+      loading.add(item);
+      item.host.replaceChildren();
+      item.host.classList.remove('rq-pending');
+      embedSection(k,item);
+    }
+  }
+  function add(k,item,resuming=false){
+    item.section=k;item.requested=0;item.visible=!visible;item.near=false;
+    pending.set(item.host,item);
+    const load=button(resuming?'Вернуть карту':'Загрузить блок',()=>item.start?.(),'rq-blue');
+    item.start=()=>{
+      if(!pending.has(item.host))return;
+      item.requested=++sequence;
+      drain();
+      if(item.start)load.textContent='В очереди на загрузку…';
+    };
+    item.release=()=>{if(loading.delete(item))refresh()};
+    item.dispose=()=>{remove(item);item.release()};
+    item.host.classList.add('rq-pending');
+    item.host.append(load);
+    if(!visible)return drain();
+    visible.observe(item.host);
+    if(!resuming)nearby.observe(item.host);
+  }
+  function close(){
+    clearTimeout(tick);clearTimeout(restore);
+    visible?.disconnect();nearby?.disconnect();pressure?.disconnect();
+    pending.clear();loading.clear();
+  }
+  return {add,refresh,close};
+}
+let sectionLoads;
 function scheduleSection(k,item){
   if(k==='trips'){
     const day=reportDay();
@@ -461,21 +571,8 @@ function scheduleSection(k,item){
     return;
   }
   if(mock)return showMockSection(k,item.host);
-  item.start=()=>{
-    if(sections.get(k)!==item||!onDash()||!item.host.isConnected||!item.start)return;
-    item.start=null;
-    item.observer?.disconnect();
-    item.host.replaceChildren();
-    item.host.classList.remove('rq-pending');
-    embedSection(k,item);
-  };
-  if(!window.IntersectionObserver)return item.start();
-  item.host.classList.add('rq-pending');
-  item.host.append(button('Загрузить блок',()=>item.start?.(),'rq-blue'));
-  item.observer=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting))item.start?.();
-  },{root:container,rootMargin:'160px 0px'});
-  item.observer.observe(item.host);
+  sectionLoads??=sectionQueue(container);
+  sectionLoads.add(k,item);
 }
 function renderSections(){
   for(const k of actionIds){
@@ -503,7 +600,8 @@ function renderSections(){
       if(k==='create')inner.append(div('rq-caption','Форма кабинета. Перед сменой вида завершите ввод, чтобы не потерять черновик.'));
       scheduleSection(k,item);
     }
-    item.size.textContent=tall?'Уменьшить':'Увеличить';
+    const caption=tall?'Уменьшить':'Увеличить';
+    if(item.size.textContent!==caption)item.size.textContent=caption;
     item.host.classList.toggle('rq-tall',tall);
   }
 }
@@ -538,9 +636,9 @@ function changeWidth(id){const sizes=[4,6,8,12];space().widths[id]=sizes[(sizes.
 const navSelector=':scope > .dashboard__dashboard-couriers-navigation';
 let routeNav=null;
 function flags(node,id,nav=false){
-  if(nav)node.setAttribute('data-rq-nav','');
-  else node.setAttribute('data-rqw',id);
-  node.setAttribute('data-rq-span',width(id));
+  if(nav)node.toggleAttribute('data-rq-nav',true);
+  else if(node.dataset.rqw!==id)node.dataset.rqw=id;
+  if(node.dataset.rqSpan!==String(width(id)))node.dataset.rqSpan=String(width(id));
   node.style.setProperty('--rq-index',String(space().order.indexOf(id)+1));
   node.toggleAttribute('data-rq-off',!space().visible.includes(id));
   if(id==='routes')node.style.setProperty('--rq-table',space().height+'px');
@@ -568,6 +666,25 @@ function placeCards(){
   }
 }
 const wired=new WeakSet();
+const fractions={4:'⅓',6:'½',8:'⅔',12:'1'};
+const grips=new Map();
+function updateGrip(part,id,show){
+  let handle=grips.get(id);
+  const existing=q(part,':scope > .rq-grip');
+  // A cloned native wrapper may contain a copy without any handlers.
+  if(existing&&(!show||existing!==handle))existing.remove();
+  if(!show)return;
+  if(!handle){
+    handle=div('rq-ui rq-grip');
+    const d=div('rq-move','⠿  '+title(id));arm(d,id);
+    handle.append(d,button('',()=>changeWidth(id),'rq-icon','Ширина · '+title(id)),
+      button('×',()=>toggle(id),'rq-icon','Скрыть · '+title(id)));
+    grips.set(id,handle);
+  }
+  const size=handle.children[1],label=fractions[width(id)];
+  if(size.textContent!==label)size.textContent=label;
+  if(handle.parentElement!==part)part.append(handle);
+}
 function layout(){
   if(!container)return;
   container.classList.toggle('rq-edit-workday',editing);
@@ -588,36 +705,102 @@ function layout(){
       if(!wired.has(part)){wired.add(part);dropInto(part,id)}
       flags(part,id,part===header);
       part.toggleAttribute('data-rq-paired',!!(header&&n));
-      q(part,':scope > .rq-grip')?.remove();
-    }
-    if(editing&&space().visible.includes(id)){
-      const handle=div('rq-ui rq-grip');
-      const d=div('rq-move','⠿  '+title(id));arm(d,id);
-      const size=button(({4:'⅓',6:'½',8:'⅔',12:'1'})[width(id)],()=>changeWidth(id),'rq-icon','Ширина · '+title(id));
-      handle.append(d,size,button('×',()=>toggle(id),'rq-icon','Скрыть · '+title(id)));
-      (header||n).append(handle);
+      updateGrip(part,id,editing&&space().visible.includes(id)&&part===(header||n));
     }
   }
   placeCards();
 }
+let toolbar;
 function refreshBar(){
-  bar.replaceChildren();
-  const name=div('rq-brand');
-  const copy=div('rq-brandcopy');
-  const label=div('rq-brandtext','Мой рабочий день');
-  label.setAttribute('role','heading');label.setAttribute('aria-level','1');
+  if(!toolbar||!bar.contains(toolbar.select)||!bar.contains(toolbar.edit)||!bar.contains(toolbar.sub)){
+    const name=div('rq-brand'),copy=div('rq-brandcopy'),sub=div('rq-sub');
+    const label=div('rq-brandtext','Мой рабочий день');
+    label.setAttribute('role','heading');label.setAttribute('aria-level','1');
+    copy.append(label,sub);name.append(copy);
+    const setup=div('rq-row');
+    const select=choose([],config.active,v=>{
+      if(!onDash()||!select.isConnected)return sync();
+      config.active=Number(v);commit('switch');container.scrollTop=0;
+    },'Рабочее пространство');
+    setup.append(select);
+    if(globalThis.RQTheme)setup.append(RQTheme.picker());
+    const edit=button('',()=>{editing=!editing;if(editing)hit('edit');paint()},'rq-primary');
+    setup.append(edit,button('Штатный вид',disable,'rq-quiet'));
+    bar.replaceChildren(name,setup);
+    toolbar={select,edit,sub};
+  }
+  const {select,edit,sub}=toolbar;
   const day=safeDate();
-  const caption=day?new Date(day+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):currentDay();
-  copy.append(label,div('rq-sub',(mock?'Демо · ':'')+caption));
-  name.append(copy);
-  const setup=div('rq-row');
-  setup.append(choose(config.spaces.map((s,i)=>[i,s.name]),config.active,v=>{
-    config.active=Number(v);commit('switch');container.scrollTop=0;
-  },'Рабочее пространство'));
-  if(globalThis.RQTheme)setup.append(RQTheme.picker());
-  setup.append(button(editing?'Готово':'Настроить',()=>{editing=!editing;if(editing)hit('edit');paint()},'rq-primary'),
-    button('Штатный вид',()=>disable(),'rq-quiet'));
-  bar.append(name,setup);
+  if(toolbar.day!==day){
+    toolbar.day=day;
+    const caption=day?new Date(day+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):currentDay();
+    sub.textContent=(mock?'Демо · ':'')+caption;
+  }
+  const label=editing?'Готово':'Настроить';
+  if(edit.textContent!==label)edit.textContent=label;
+  if(select.length!==config.spaces.length)select.length=config.spaces.length;
+  config.spaces.forEach((s,i)=>{
+    const option=select.options[i];
+    if(option.value!==String(i))option.value=String(i);
+    if(option.textContent!==s.name)option.textContent=s.name;
+  });
+  if(select.selectedIndex!==config.active)select.selectedIndex=config.active;
+}
+// Listen only to the dashboard's direct children and the three native data
+// sources. Never observe the route table, our result cards or embedded pages.
+const liveSource='.dashboard__dashboard-title,.dashboard__dashboard-orders,.dashboard__dashboard-count';
+let liveObserver,liveFrame=0,liveDirty=true,liveRebind=true,liveReadAt=0;
+function markLive(records){
+  for(const record of records){
+    if(record.target===container){
+      if(![...record.addedNodes,...record.removedNodes].some(n=>n.matches?.(liveSource)))continue;
+      liveRebind=true;
+    }else{
+      const target=record.target.nodeType===1?record.target:record.target.parentElement;
+      if(target?.closest('.rq-grip'))continue;
+      if(record.type==='childList'&&[...record.addedNodes,...record.removedNodes].every(n=>n.matches?.('.rq-grip')))continue;
+    }
+    liveDirty=true;
+  }
+}
+function stopLive(){
+  liveObserver?.disconnect();liveObserver=null;
+  if(liveFrame)cancelAnimationFrame(liveFrame);
+  liveFrame=0;liveRebind=liveDirty=true;
+}
+function bindLive(){
+  liveObserver?.disconnect();
+  liveObserver=new MutationObserver(records=>{
+    markLive(records);
+    if(!liveDirty||liveFrame||document.hidden)return;
+    liveFrame=requestAnimationFrame(()=>{
+      liveFrame=0;
+      if(container?.isConnected&&onDash()&&config.enabled)refreshLive();
+    });
+  });
+  liveObserver.observe(container,{childList:true});
+  for(const source of container.children){
+    if(source.matches(liveSource))liveObserver.observe(source,{
+      childList:true,subtree:true,characterData:true,attributeFilter:['class','href']
+    });
+  }
+  liveRebind=false;
+}
+function refreshLive(){
+  if(!container)return;
+  if(liveObserver)markLive(liveObserver.takeRecords());
+  if(document.hidden||!space().visible.some(id=>id==='pulse'||id==='risks')){
+    if(liveObserver)stopLive();
+    return;
+  }
+  const now=Date.now(),fallback=now-liveReadAt>=30000;
+  if(liveRebind||fallback)bindLive();
+  const pulse=q(nodes.get('pulse'),'.rq-inner'),risks=q(nodes.get('risks'),'.rq-inner');
+  if(!pulse||!risks)return; // A partial SPA remount will be repaired by sync().
+  const force=!pulse.firstElementChild||!risks.firstElementChild;
+  if(!liveDirty&&!fallback&&!force&&lastData)return;
+  liveReadAt=now;liveDirty=false;
+  drawLive(force);
 }
 function getMetrics(){
   const raw=qa(container,'.dashboard__dashboard-orders .bb-ui-orders-status-chart__label').map(a=>{
@@ -684,13 +867,16 @@ function drawLive(force=false){
   if(!trouble.length)risks.append(div('rq-caption','Нет доступных показателей за выбранный день'));
 }
 // Keep a single disclosure beside History, even when both entry points exist.
-function drawDay(){
+function drawDay(keep=false){
   if(!container)return;
   const fast=space().visible.includes('fast')&&space().actions.includes('history');
   const owner=fast?nodes.get('fast'):space().visible.includes('section-history')?nodes.get('section-history'):null;
   const inner=q(owner,'.rq-inner');
   const anchor=fast?q(inner,'[aria-controls="rqwd-section-history"]'):q(inner,'.rq-section-controls');
   const previous=q(container,'.rq-day-toggle'),focused=previous===document.activeElement||q(container,'.rq-day')?.contains(document.activeElement);
+  if(keep&&anchor&&previous&&previous.parentElement===(fast?anchor.parentElement:anchor)&&
+     (!daily||daily.layout===config.active&&daily.day===reportDay())&&
+     previous.getAttribute('aria-expanded')===String(!!daily)&&!!daily===!!q(container,'.rq-day'))return;
   previous?.remove();q(container,'.rq-day')?.remove();
   if(!anchor||daily&&(daily.layout!==config.active||daily.day!==reportDay()))closeDay();
   if(!anchor)return;
@@ -729,21 +915,45 @@ function drawDay(){
   controls.append(button('×',()=>{closeDay();drawDay();q(container,'.rq-day-toggle')?.focus({preventScroll:true})},'rq-icon','Скрыть сводку за день'));
   strip.append(controls);
 }
+// Keep unchanged buttons (including keyboard focus) and the open history summary.
+function refreshShortcuts(owner,keys){
+  const inner=q(nodes.get(owner),'.rq-inner');
+  const current=new Map(qa(inner,'.rq-short').map(n=>[n.getAttribute('aria-controls'),n]));
+  let cursor=inner.firstElementChild;
+  for(const k of keys){
+    const id=sectionId(k),key='rqwd-'+id;
+    const control=current.get(key);
+    let item=control;
+    if(control){
+      current.delete(key);
+      const active=space().visible.includes(id);
+      if(control.getAttribute('aria-pressed')!==String(active)){
+        control.setAttribute('aria-pressed',String(active));
+        control.title=(active?'Перейти к блоку «':'Добавить на экран «')+actions[k][0]+'»';
+      }
+      if(k==='history')item=control.parentElement;
+    }else{
+      item=shortcut(k,owner);
+      if(k==='history'){
+        const group=div('rq-history-actions');group.append(item);item=group;
+      }
+    }
+    if(item!==cursor)inner.insertBefore(item,cursor);
+    cursor=item.nextElementSibling;
+  }
+  for(const item of current.values())(item.closest('.rq-history-actions')||item).remove();
+}
 function drawExtra(){
-  const fast=q(nodes.get('fast'),'.rq-inner');
-  fast.replaceChildren(...space().actions.map(k=>{
-    if(k!=='history')return shortcut(k);
-    const group=div('rq-history-actions');group.append(shortcut(k));return group;
-  }));
-  const reports=q(nodes.get('reports'),'.rq-inner');
-  reports.replaceChildren(...['plan','quality','charts','analytics'].map(k=>shortcut(k,'reports')));
-  drawLive(true);renderSections();drawDay();
+  refreshShortcuts('fast',space().actions);
+  refreshShortcuts('reports',['plan','quality','charts','analytics']);
+  refreshLive();renderSections();drawDay(true);
 }
 function exportLayout(){
   const blob=new Blob([JSON.stringify({version:config.version,active:0,enabled:true,spaces:[space()]},null,2)],{type:'application/json'});
   const a=el('a');a.href=URL.createObjectURL(blob);a.download='routeq-workday-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function addSpace(data,action='copy'){
+  if(!onDash()||!panel?.isConnected)return sync();
   if(config.spaces.length>=12)return notice('Уже есть 12 пространств');
   config.active=config.spaces.push(data)-1;commit(action);panel.scrollTop=0;
 }
@@ -759,60 +969,100 @@ function checkbox(label,checked,fn){
   const l=el('label','rq-check'),box=el('input');box.type='checkbox';box.checked=checked;
   box.onchange=()=>fn(box.checked);l.append(box,div('',label));return l;
 }
-function editor(){
-  panel.hidden=!editing;
-  if(!editing){panel.replaceChildren();return}
-  const prev=panel.scrollTop,s=space();
+let editUI;
+function buildEditor(){
   const head=div('rq-row rq-spread');head.append(div('rq-heading','Настройка · '+VERSION),button('Готово',()=>{editing=false;paint()},'rq-primary'));
-  const name=el('input','rq-field');name.maxLength=42;name.value=s.name;name.setAttribute('aria-label','Название пространства');
-  name.oninput=()=>{if(name.value.trim()){s.name=name.value.trim();refreshBar();persist()}};
-  name.onblur=()=>name.value=s.name;
+  const name=el('input','rq-field');name.maxLength=42;name.setAttribute('aria-label','Название пространства');
+  name.oninput=()=>{if(name.value.trim()){space().name=name.value.trim();refreshBar();persist()}};
+  name.onblur=()=>name.value=space().name;
   panel.replaceChildren(head,name);
   const management=div('rq-row');
-  management.append(button('Дублировать',()=>addSpace({...JSON.parse(JSON.stringify(s)),name:s.name.slice(0,32)+' · копия'})),
+  management.append(button('Дублировать',()=>addSpace({...JSON.parse(JSON.stringify(space())),name:space().name.slice(0,32)+' · копия'})),
     button('Экспорт',exportLayout),button('Импорт',()=>file.click()));
-  const file=el('input');file.type='file';file.accept='.json';file.hidden=true;file.onchange=()=>importLayout(file.files[0]);
-  panel.append(management,file,div('rq-label','Блоки · '+s.visible.length+' из '+all.length),div('rq-caption','Меняйте порядок за ⠿ или стрелками. Дробь задаёт ширину. Блоки разделов загружают кабинет при включении.'));
-  for(const id of s.order){
-    const row=div('rq-option'),on=s.visible.includes(id);
+  const file=el('input');file.type='file';file.accept='.json';file.hidden=true;
+  file.onchange=()=>{importLayout(file.files[0]);file.value=''};
+  const counter=div('rq-label');
+  const help=div('rq-caption','Меняйте порядок за ⠿ или стрелками. Дробь задаёт ширину. Разделы загружаются при приближении к ним или по нажатию.');
+  panel.append(management,file,counter,help);
+  const rows=new Map();
+  // Handlers must follow replacements from storage, resets and reordered rows.
+  for(const id of space().order){
+    const row=div('rq-option');
     const grip=div('rq-dots','⠿');arm(grip,id);dropInto(row,id);
-    const idx=s.order.indexOf(id);
-    const up=button('↑',()=>move(id,s.order[idx-1],'up'),'rq-icon','Выше · '+title(id));
-    const down=button('↓',()=>move(id,s.order[idx+1],'down'),'rq-icon','Ниже · '+title(id));
-    up.disabled=idx===0;down.disabled=idx===s.order.length-1;
-    const pick=checkbox(title(id),on,()=>toggle(id));
-    if(id.startsWith('section-'))pick.querySelector('input').setAttribute('aria-label','Блок · '+title(id));
-    row.append(grip,pick,choose([[4,'⅓'],[6,'½'],[8,'⅔'],[12,'1']],width(id),v=>{s.widths[id]=+v;commit('resize',id)},'Ширина · '+title(id)),up,down);
-    panel.append(row);
+    const step=delta=>{const list=space().order;move(id,list[list.indexOf(id)+delta],delta<0?'up':'down')};
+    const up=button('↑',()=>step(-1),'rq-icon','Выше · '+title(id));
+    const down=button('↓',()=>step(1),'rq-icon','Ниже · '+title(id));
+    const pick=checkbox(title(id),false,()=>toggle(id)),box=q(pick,'input');
+    if(id.startsWith('section-'))box.setAttribute('aria-label','Блок · '+title(id));
+    const size=choose(Object.entries(fractions),width(id),v=>{space().widths[id]=+v;commit('resize',id)},'Ширина · '+title(id));
+    row.append(grip,pick,size,up,down);
+    panel.append(row);rows.set(id,{row,box,size,up,down});
   }
   const opts=div('rq-row rq-spread');
-  opts.append(div('rq-caption','Высота таблицы'),choose([340,460,640,840].map(n=>[n,n+' px']),s.height,n=>{s.height=+n;commit('resize','routes')},'Высота таблицы'));
-  panel.append(opts,checkbox('Компактные отступы',s.compact,v=>{s.compact=v;commit()}));
-  panel.append(div('rq-label','Кнопки быстрых действий'));
+  const height=choose([340,460,640,840].map(n=>[n,n+' px']),space().height,n=>{space().height=+n;commit('resize','routes')},'Высота таблицы');
+  opts.append(div('rq-caption','Высота таблицы'),height);
+  const compact=checkbox('Компактные отступы',false,v=>{space().compact=v;commit()});
+  panel.append(opts,compact,div('rq-label','Кнопки быстрых действий'));
   panel.append(div('rq-caption','Кнопка добавляет раздел в раскладку или прокручивает к нему экран.'));
-  const list=div('rq-options');
-  for(const k of actionIds)list.append(checkbox(actions[k][0],s.actions.includes(k),on=>{
-    const selected=on?[...s.actions,k]:s.actions.filter(id=>id!==k);
-    if(selected.length)s.actions=selected;else notice('Оставьте хотя бы одно действие');
-    if(on&&!s.visible.includes('fast'))s.visible.push('fast');
-    commit();
-  }));
-  panel.append(list,div('rq-caption',saveError?'Ошибка сохранения. Сделайте экспорт.':'Изменения сохраняются в этом браузере. В JSON только раскладка и название.'));
-  const bottom=div('rq-row');
-  if(config.active<4)bottom.append(button('Сбросить шаблон',()=>{
+  const list=div('rq-options'),checks=new Map();
+  for(const k of actionIds){
+    const pick=checkbox(actions[k][0],false,on=>{
+      const s=space(),selected=on?[...s.actions,k]:s.actions.filter(id=>id!==k);
+      if(selected.length)s.actions=selected;else notice('Оставьте хотя бы одно действие');
+      if(on&&!s.visible.includes('fast'))s.visible.push('fast');
+      commit();
+    });
+    list.append(pick);checks.set(k,q(pick,'input'));
+  }
+  const status=div('rq-caption'),bottom=div('rq-row');
+  panel.append(list,status,bottom);
+  const reset=button('Сбросить шаблон',()=>{
     if(confirm('Вернуть исходные настройки этого шаблона?')){config.spaces[config.active]=preset(config.active);commit('reset')}
-  }));
-  else bottom.append(button('Удалить копию',()=>{
+  });
+  const remove=button('Удалить копию',()=>{
     if(confirm('Удалить это пространство из браузера?')){config.spaces.splice(config.active,1);config.active=0;commit('remove')}
-  }));
-  panel.append(bottom);panel.scrollTop=prev;
+  });
+  return {name,counter,help,rows,height,compact:q(compact,'input'),checks,status,bottom,reset,remove};
+}
+function editor(){
+  panel.hidden=!editing;
+  if(!editing){if(editUI){panel.replaceChildren();editUI=null}return}
+  const prev=panel.scrollTop,s=space(),focus=document.activeElement;
+  if(!editUI||!panel.contains(editUI.name))editUI=buildEditor();
+  const ui=editUI;
+  if(ui.active!==config.active||focus!==ui.name||ui.name.value.trim()!==s.name)ui.name.value=s.name;
+  ui.active=config.active;
+  const count='Блоки · '+s.visible.length+' из '+all.length;
+  if(ui.counter.textContent!==count)ui.counter.textContent=count;
+  let cursor=ui.help.nextElementSibling;
+  s.order.forEach((id,idx)=>{
+    const {row,box,size,up,down}=ui.rows.get(id);
+    if(cursor!==row)panel.insertBefore(row,cursor);
+    cursor=row.nextElementSibling;
+    const visible=s.visible.includes(id);
+    if(box.checked!==visible)box.checked=visible;
+    if(size.value!==String(width(id)))size.value=String(width(id));
+    if(up.disabled!==(idx===0))up.disabled=idx===0;
+    if(down.disabled!==(idx===s.order.length-1))down.disabled=idx===s.order.length-1;
+  });
+  if(ui.height.value!==String(s.height))ui.height.value=String(s.height);
+  ui.compact.checked=s.compact;
+  for(const [k,box] of ui.checks)box.checked=s.actions.includes(k);
+  const message=saveError?'Ошибка сохранения. Сделайте экспорт.':'Изменения сохраняются в этом браузере. В JSON только раскладка и название.';
+  if(ui.status.textContent!==message)ui.status.textContent=message;
+  const action=config.active<4?ui.reset:ui.remove;
+  if(ui.bottom.firstElementChild!==action)ui.bottom.replaceChildren(action);
+  if(panel.contains(focus)&&document.activeElement!==focus)focus.focus({preventScroll:true});
+  if(panel.scrollTop!==prev)panel.scrollTop=prev;
 }
 function paint(){refreshBar();layout();drawExtra();editor()}
 function commit(action,block,details){if(!onDash()){sync();return}paint();persist(action,block,details)}
 function unmount(){
   exposure.clear();
+  stopLive();
   if(!container)return;
   for(const k of actionIds)disposeSection(k);
+  sectionLoads?.close();sectionLoads=null;
   clearContext();container.scrollTop=0;container.style.removeProperty('--rq-cover');
   container.classList.remove('rq-on-workday','rq-edit-workday','rq-small-workday');
   for(const [id,n] of nodes){
@@ -820,8 +1070,8 @@ function unmount(){
     clearFlags(n);
   }
   if(routeNav)clearFlags(routeNav);
-  routeNav=null;
-  bar?.remove();panel?.remove();nodes.clear();container=null;editing=false;drag='';clearTarget();
+  routeNav=null;grips.clear();toolbar=editUI=null;
+  bar?.remove();panel?.remove();bar=panel=null;nodes.clear();container=null;editing=false;drag='';clearTarget();
 }
 function disable(){
   config.enabled=false;unmount();persist('native');sync()
@@ -918,10 +1168,9 @@ function sync(){
   }
   if(q(container,navSelector)!==routeNav||
      Object.keys(native).some(k=>(q(container,':scope > .dashboard__dashboard-'+native[k][1])||undefined)!==nodes.get(k)))layout();
-  drawLive()
+  refreshLive();
 }
-function applyStored(value){
-  const next=value?checked(value):init();
+function applyStored(next){
   if(JSON.stringify(next)===JSON.stringify(checked(config)))return;
   const changed=next.active!==config.active;
   config=next;
@@ -933,13 +1182,11 @@ function applyStored(value){
 }
 function acceptStored(raw){
   confirmedLayout=null;
-  if(raw&&analytics){
-    const stored=checked(raw);
-    if(stored.enabled)confirmedLayout=JSON.stringify(analytics.layout(stored.spaces[stored.active]));
-  }
+  const stored=raw?checked(raw):init();
+  if(raw&&analytics&&stored.enabled)confirmedLayout=JSON.stringify(analytics.layout(stored.spaces[stored.active]));
   if(!ready){
-    config=raw?checked(raw):init();ready=true;sync();
-  }else applyStored(raw);
+    config=stored;ready=true;sync();
+  }else applyStored(stored);
 }
 async function loadStored(){
   if(!key||!inScope())return;
@@ -988,7 +1235,11 @@ window.addEventListener('resize',fitSidebar);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing){editing=false;paint()}});
 window.addEventListener('popstate',sync);
 window.navigation?.addEventListener('currententrychange',sync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();checkExposure()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopLive();
+  else{sync();sectionLoads?.refresh()}
+  checkExposure();
+});
 setInterval(()=>{if(!document.hidden||!inScope())sync();if(optIn)checkExposure()},1000);
 sync();
 })();

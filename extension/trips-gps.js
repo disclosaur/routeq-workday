@@ -77,17 +77,46 @@ function example(row){
 function manager({company,mock,readPage,coordinate,current,notify}){
   let queue=[],running=new Map(),paused='',timer,selected=new Set(),revision=0;
   const valid=(r,job)=>current()&&selected.has(r)&&running.get(r)===job&&!job.cancelled;
+  let hidden=false,dirty=false;
   function paint(){
-    if(timer)return;
-    timer=setTimeout(()=>{timer=null;if(current())notify()},120);
+    dirty=true;
+    if(hidden||timer)return;
+    timer=setTimeout(()=>{
+      timer=null;
+      if(!hidden&&current()){dirty=false;notify()}
+    },120);
+  }
+  function setHidden(value){
+    if(hidden===value)return;
+    hidden=value;
+    if(hidden)return;
+    for(const job of running.values())job.resume?.();
+    pump();
+    if(dirty)paint();
+  }
+  function arm(job,ms){
+    job.deadline=Date.now()+ms;
+    job.timeout=setTimeout(()=>job.controller.abort(),ms);
+  }
+  // Finish an outstanding HTTP request, then park between windows. Waiting for the
+  // tab to become visible must not spend the remaining request time or repeat a window.
+  async function waitForTab(r,job){
+    clearTimeout(job.timeout);
+    const remaining=Math.max(0,job.deadline-Date.now());
+    while(hidden&&valid(r,job))await new Promise(resolve=>{job.resume=resolve});
+    job.resume=null;
+    if(valid(r,job))arm(job,remaining);
   }
   function stop(r){
     const job=running.get(r);
-    if(job){job.cancelled=true;job.controller.abort();running.delete(r)}
+    if(job){
+      job.cancelled=true;clearTimeout(job.timeout);job.controller.abort();
+      running.delete(r);job.resume?.();
+    }
     if(r.gps?.status==='loading')delete r.gps;
   }
   function reset(){
-    revision++;clearTimeout(timer);timer=null;
+    revision++;clearTimeout(timer);timer=null;dirty=false;
     for(const r of selected){stop(r);delete r.gps}
     queue=[];selected.clear();paused='';
   }
@@ -109,6 +138,7 @@ function manager({company,mock,readPage,coordinate,current,notify}){
     const truncated=to<end;
     let incomplete=false;
     for(const [a,b] of chunks){
+      if(hidden)await waitForTab(r,job);
       if(!valid(r,job))return;
       if(paused){incomplete=true;break}
       const url=new URL('https://courier.yandex.ru/api/v2/companies/'+company+'/routes/'+r.route+'/courier-positions');
@@ -140,36 +170,52 @@ function manager({company,mock,readPage,coordinate,current,notify}){
     return result;
   }
   function pump(){
-    while(!paused&&queue.length&&running.size<3&&current()){
+    while(!hidden&&!paused&&queue.length&&running.size<3&&current()){
       const r=queue.shift(),job={controller:new AbortController()},stamp=revision;
       running.set(r,job);
-      const timeout=setTimeout(()=>job.controller.abort(),30000);
+      arm(job,30000);
       fetchTrip(r,job).then(result=>{
         if(!valid(r,job)||!result)return;
         let size=result.count||0,parts=result.segments?.length||0;
         for(const row of selected){size+=row.gps?.count||0;parts+=row.gps?.segments?.length||0}
         r.gps=size>BUDGET||parts>3000?{status:'limit'}:result;
       }).catch(()=>{if(valid(r,job)){r.gps={status:'failed'};pause('network')}}).finally(()=>{
-        clearTimeout(timeout);
+        clearTimeout(job.timeout);
         if(stamp!==revision||running.get(r)!==job)return;
         running.delete(r);pump();paint();
       });
     }
   }
-  function sync(rows,more=false){
+  function sync(rows,more=false,focus=''){
     const fresh=new Set(rows);
     for(const row of selected)if(!fresh.has(row)){stop(row);delete row.gps}
     const added=rows.filter(r=>!selected.has(r));selected=fresh;
     queue=queue.filter(r=>fresh.has(r));
     if(!rows.length||more)paused='';
-    if(!paused)for(const r of (more?rows:added).filter(r=>!r.gps).slice(0,Math.max(0,BATCH-queue.length-running.size))){
+    if(paused)return;
+    const first=focus&&rows.find(r=>r.route===focus);
+    const candidates=(more?rows:added).filter(r=>!r.gps&&r!==first);
+    // An untrackable focus must never displace a route with usable GPS.
+    if(first&&!first.gps&&!mock){
+      if(first.partial||!first.timing?.from)first.gps={status:'unknown'};
+      else if(first.timing.from>Math.floor(Date.now()/1000)-5)first.gps={status:'future'};
+    }
+    if(first&&!first.gps){
+      // A focus change can reach beyond this batch. Trade only a waiting slot,
+      // never an in-flight request. The displaced route remains eligible for More.
+      if(queue.length&&(!added.includes(first)||queue.length+running.size>=BATCH))delete queue.pop().gps;
+      candidates.unshift(first);
+    }
+    for(const r of candidates.slice(0,Math.max(0,BATCH-queue.length-running.size))){
       if(mock){r.gps=example(r);continue}
       if(r.partial||!r.timing?.from){r.gps={status:'unknown'};continue}
       r.gps={status:'loading'};queue.push(r);
     }
+    const index=first?queue.indexOf(first):-1;
+    if(index>0)queue.unshift(queue.splice(index,1)[0]);
     pump();
   }
-  return {sync,reset,get paused(){return paused},batch:BATCH};
+  return {sync,reset,setHidden,get paused(){return paused},batch:BATCH};
 }
 const labels={loading:'Загружаю GPS…',unknown:'Нет времени отслеживания',empty:'Нет записей GPS',future:'Трекинг ещё не начался',
   denied:'Нет доступа к GPS',rate:'Лимит запросов GPS',timeout:'Тайм-аут GPS',failed:'Ошибка загрузки GPS',

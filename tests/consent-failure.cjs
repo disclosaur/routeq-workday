@@ -62,7 +62,7 @@ function fixture(){
   const installation=async company=>(await storage.local.get(key(company)))[key(company)]?.installation;
   const install=reason=>onInstalled({reason});
   const open=company=>send({type:'rq-metrics-get',opening:true,company});
-  return {storage,calls,restart,send,setting,hit,installation,install,open};
+  return {storage,runtime,calls,restart,send,setting,hit,installation,install,open};
 }
 
 for(const failure of [null,'get','remove']){
@@ -195,4 +195,70 @@ test('a concurrent revocation wins over the new-install default',async()=>{
   restart(true);
   assert.equal((await open(a)).enabled,false);
   assert.equal(await installation(a),undefined);
+});
+
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
+test('menu reads and opt-out do not wait for HTTP, even behind another company',async()=>{
+  const {runtime,setting,installation,hit,storage}=fixture();
+  await setting(a,true);await setting(b,true);
+  const old=await installation(a),other=await installation(b);
+  let release,menu,off;
+  runtime.sendMessage=()=>new Promise(resolve=>{release=resolve});
+  const first=hit(a,old);await turn();
+  const queued=hit(b,other);await turn();
+  setting(b).then(v=>menu=v);await turn();
+  assert.equal(menu?.enabled,true);
+  setting(b,false).then(v=>off=v);await turn();
+  assert.equal(off?.declined,true);
+  assert.equal(await installation(b),undefined);
+  await setting(a,false);
+  await setting(a,true);
+  const fresh=await installation(a);
+  assert.notEqual(fresh,old);
+  release(true);
+  await first;assert(!await queued);
+  const state=(await storage.local.get(key(a)))[key(a)];
+  assert.equal(state.installation,fresh);
+  assert.equal(state.delivery,undefined);
+});
+
+test('only outstanding hits consume capacity and duplicate receipts are not rewritten',async()=>{
+  const {runtime,storage,setting,hit,installation}=fixture();
+  await setting(a,true);
+  const uid=await installation(a);
+  const set=storage.local.set;
+  let calls=0,writes=0,release;
+  storage.local.set=async values=>{if(values[key(a)])writes++;return set(values)};
+  runtime.sendMessage=async()=>++calls===30?new Promise(resolve=>{release=resolve}):true;
+  const batch=Array.from({length:30},()=>hit(a,uid));
+  assert.equal(await hit(a,uid),null);
+  await turn();
+  assert.equal(calls,30);
+  const next=hit(a,uid);
+  release(true);
+  assert((await Promise.all([...batch,next])).every(Boolean));
+  assert.equal(calls,31);assert.equal(writes,1);
+});
+
+test('revoked backlog cannot consume the next installation’s queue capacity',async()=>{
+  const {runtime,setting,installation,hit}=fixture();
+  await setting(a,true);await setting(b,true);
+  const old=await installation(b);
+  let release;
+  const sent=[];
+  runtime.sendMessage=async({event})=>{
+    sent.push(event.installation);
+    if(sent.length===1)return new Promise(resolve=>{release=resolve});
+    return true;
+  };
+  const first=hit(a,await installation(a));await turn();
+  const backlog=Array.from({length:30},()=>hit(b,old));
+  await turn();
+  await setting(b,false);await setting(b,true);
+  const fresh=await installation(b);
+  const next=hit(b,fresh);
+  release(true);
+  assert(await first);
+  assert(!(await Promise.all(backlog)).some(Boolean));
+  assert(await next);assert.deepEqual(sent,[await installation(a),fresh]);
 });

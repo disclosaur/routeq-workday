@@ -100,10 +100,13 @@ function badges(points){
   });
 }
 const MAX_BADGES=2000;
+const markersFor=row=>row.badges??=badges(row.points);
 function displayedRows(shown,active){
-  const dense=shown.reduce((sum,r)=>sum+(r.badges??=badges(r.points)).length,0)>MAX_BADGES;
+  // Count locations, not orders. Stop grouping as soon as only the focused route can be shown.
+  let count=0;
+  const dense=shown.some(row=>(count+=markersFor(row).length)>MAX_BADGES);
   const rows=shown.map(r=>{
-    let markers=dense&&r.route!==active?[]:r.badges;
+    let markers=dense&&r.route!==active?[]:markersFor(r);
     if(markers.length>MAX_BADGES){
       const step=Math.ceil((markers.length-1)/(MAX_BADGES-1));
       markers=markers.filter((m,i)=>!(i%step)||i===markers.length-1);
@@ -176,8 +179,11 @@ function projection(host,div,button,select,mock){
     if(str)n.textContent=str;return n;
   };
   const plane=svg('svg',{class:'rq-trip-svg',role:'group','aria-label':'Общая схема маршрутов'});
+  const tracks=svg('g'),stops=svg('g');
+  plane.append(tracks,stops);
+  let view,markerView,clipped=false;
   const tools=div('rq-trip-tools');
-  const fit=()=>{dx=dy=0;zoom=1;draw()};
+  const fit=()=>{drag=null;dx=dy=0;zoom=1;draw()};
   const adjust=factor=>{const z=Math.min(64,Math.max(1,zoom*factor));dx*=z/zoom;dy*=z/zoom;zoom=z;draw()};
   tools.append(button('+',()=>adjust(1.6),'rq-icon','Приблизить'),button('−',()=>adjust(1/1.6),'rq-icon','Отдалить'),
     button('Вписать',fit,'rq-quiet','Вписать маршруты'));
@@ -189,15 +195,22 @@ function projection(host,div,button,select,mock){
   plane.onpointermove=e=>{
     if(!drag)return;
     const a=e.clientX-drag[0],b=e.clientY-drag[1];
-    if(Math.abs(a)+Math.abs(b)<=3)return;
+    if(!drag.moved&&Math.abs(a)+Math.abs(b)<=3)return;
+    drag.moved=true;
     dx=drag[2]+a;dy=drag[3]+b;
-    draw();
+    // Keep every label and track in the same coordinate system during a drag.
+    plane.setAttribute('viewBox',[view.x-dx,view.y-dy,view.w,view.h].join(' '));
   };
-  plane.onpointerup=plane.onpointercancel=()=>{drag=null};
+  plane.onpointerup=plane.onpointercancel=plane.onlostpointercapture=()=>{
+    const redraw=drag?.moved&&clipped;
+    drag=null;
+    if(redraw)draw();
+  };
   const xy=([lat,lon])=>[lon,Math.asinh(Math.tan(lat*Math.PI/180))*180/Math.PI];
   function draw(){
     const dark=isDark(),palette=dark?darkColors:colors,ink=dark?'#0c192b':'white';
     const w=host.clientWidth||620,h=host.clientHeight||410;
+    view={x:dx,y:dy,w,h};
     plane.setAttribute('viewBox','0 0 '+w+' '+h);
     const parts=[],bounds=[Infinity,Infinity,-Infinity,-Infinity];
     const project=p=>{
@@ -205,7 +218,9 @@ function projection(host,div,button,select,mock){
       bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);return [x,y,p];
     };
     const lines=data.map(r=>({...r,color:palette[r.index],coords:r.markers.map(project),paths:r.paths.map(path=>path.map(project))}));
-    if(!lines.some(r=>r.coords.length||r.paths.length)){plane.replaceChildren();return}
+    if(!lines.some(r=>r.coords.length||r.paths.length)){
+      tracks.replaceChildren();stops.replaceChildren();markerView=null;clipped=false;return;
+    }
     const cx=(bounds[0]+bounds[2])/2,cy=(bounds[1]+bounds[3])/2;
     const scale=Math.min(Math.max(80,w-120)/Math.max(.002,bounds[2]-bounds[0]),Math.max(80,h-90)/Math.max(.002,bounds[3]-bounds[1]))*zoom;
     const at=([x,y])=>[w/2+dx-22+(x-cx)*scale,h/2+dy+(cy-y)*scale];
@@ -225,8 +240,9 @@ function projection(host,div,button,select,mock){
     }
     const sorted=lines.sort((a,b)=>Number(a.route===focus)-Number(b.route===focus));
     const pick=(g,r,n,hint='')=>{
-      g.setAttribute('data-pick',r.route);g.style.cursor='pointer';
-      g.onclick=()=>select(r.route,n);
+      const route=r.route;
+      g.setAttribute('data-pick',route);g.style.cursor='pointer';
+      g.onclick=()=>select(route,n);
       g.append(svg('title',{},r.number+(hint?' · '+hint:'')));
     };
     for(const r of sorted)for(const path of r.paths){
@@ -243,35 +259,46 @@ function projection(host,div,button,select,mock){
       }
     }
     const small=lines.reduce((sum,r)=>sum+r.coords.length,0)>160&&zoom<1.6;
-    const size=small?16:24;
+    tracks.replaceChildren(...parts);
+    // A GPS update often changes only the paths. Marker arrays are immutable for this day.
+    const key=[w,h,dx,dy,cx,cy,scale,small,dark,focus];
+    if(markerView&&key.every((v,i)=>v===markerView.key[i])&&markerView.markers.length===data.length&&
+       data.every((r,i)=>markerView.markers[i]===r.markers))return;
+    markerView={key,markers:data.map(r=>r.markers)};
+    clipped=false;
+    const labels=[],size=small?16:24;
     for(const r of sorted)for(const point of r.coords){
       const [x,y]=at(point),[,,n,label,full]=point[2];
       const width=Math.max(size,small?label.length*5.7+4:label.length*7+10),active=r.route===focus;
-      if(x< -width||y< -16||x>w+width||y>h+16)continue;
+      if(x< -width||y< -16||x>w+width||y>h+16){clipped=true;continue}
       const g=svg('g',{transform:'translate('+x+' '+y+')'});
       g.append(svg('rect',{x:-width/2,y:-size/2,width,height:size,rx:n?size/2:5,
         fill:r.color,stroke:ink,'stroke-width':small?1:active?2.5:2}));
       g.append(svg('text',{y:small?3.5:4,'text-anchor':'middle',fill:ink,'font-size':small?10:12,
         'font-family':'Arial, sans-serif','font-weight':700},label));
-      pick(g,r,n,n?'№ '+full:full==='С'?'Склад':'Гараж');parts.push(g);
+      pick(g,r,n,n?'№ '+full:full==='С'?'Склад':'Гараж');labels.push(g);
     }
-    plane.replaceChildren(...parts);
+    stops.replaceChildren(...labels);
   }
   const watcher=window.ResizeObserver?new ResizeObserver(draw):null;
   watcher?.observe(host);
-  return {draw,set(items,active,reset){data=items;focus=active;reset?fit():draw()},stop(){watcher?.disconnect()}};
+  return {draw,set(items,active,reset){data=items;focus=active;reset?fit():draw()},stop(){
+    watcher?.disconnect();drag=null;data=[];markerView=null;host.replaceChildren();
+  }};
 }
 // One native card at a time. Its own public map library can draw the overview in that frame.
 // Only geometry, palette indexes, focus and validated stop labels cross to the renderer.
-function nativeView({slot,el,div,current,onEscape,select,failed}){
-  let frame,url='',mode='',timer,layer,last='',started=0,painted=false,rows=[],focus='',reset=0,available=false;
+function nativeView({slot,el,current,onEscape,select,ready,failed}){
+  let frame,url='',mode='',timer,layer,pendingDraw='',started=0,painted=false,rows=[],focus='',reset=0,available=false;
   let styled,theme;
   function clearLayer(){
     if(layer){layer.dispatchEvent(new Event('rq-trips-release',{bubbles:true}));layer.remove()}
-    layer=null;painted=false;last='';
+    layer=null;painted=false;pendingDraw='';
   }
   function stop(){
-    clearTimeout(timer);clearLayer();frame?.remove();frame=null;url='';available=false;
+    clearTimeout(timer);clearLayer();
+    if(frame){frame.onload=frame.onerror=null;frame.remove()}
+    frame=null;url='';available=false;
     rows=[];styled=null;
     slot.classList.remove('rq-trip-visible');
   }
@@ -281,7 +308,7 @@ function nativeView({slot,el,div,current,onEscape,select,failed}){
     if(!current()||!frame)return stop();
     try{
       const d=frame.contentDocument;
-      if(!d)return fail();
+      if(!d||mode==='map'&&painted&&!layer?.isConnected)return fail();
       if(d.URL!=='about:blank'){
         const loaded=new URL(d.URL),want=new URL(url);
         if(loaded.origin!==location.origin||loaded.pathname!==want.pathname||
@@ -305,7 +332,9 @@ function nativeView({slot,el,div,current,onEscape,select,failed}){
               layer=d.createElement('div');layer.className='rq-workday-atlas';
               layer.style.cssText='position:fixed;inset:0;z-index:2147483646;';
               layer.addEventListener('rq-trips-painted',e=>{
-                if(e.currentTarget===layer&&current()&&layer?.isConnected&&mode==='map'){painted=true;slot.classList.add('rq-trip-visible')}
+                if(e.currentTarget===layer&&current()&&layer?.isConnected&&mode==='map'){
+                  painted=available=true;pendingDraw='';slot.classList.add('rq-trip-visible');ready();
+                }
               });
               layer.addEventListener('rq-trips-pick',e=>{
                 if(!current()||!painted||e.currentTarget!==layer||mode!=='map'||typeof e.detail!=='string'||!/^\d{1,4}:\d{1,6}$/.test(e.detail))return;
@@ -317,13 +346,13 @@ function nativeView({slot,el,div,current,onEscape,select,failed}){
             if(layer.dataset.rqTheme!==theme){
               layer.dataset.rqTheme=theme;
               layer.style.background=isDark()?'#142133':'white';
-              last='';
+              painted=false;pendingDraw='';
             }
-            if(!last||!painted){
-              painted=false;
-              last=JSON.stringify([reset,rows.map(r=>[r.index,r.route===focus,r.markers,r.paths]),
+            // Retain a serialized copy only until the adapter acknowledges it.
+            if(!painted){
+              pendingDraw||=JSON.stringify([reset,rows.map(r=>[r.index,r.route===focus,r.markers,r.paths]),
                 !rows.some(r=>r.gps?.status==='loading')]);
-              layer.dispatchEvent(new CustomEvent('rq-trips-draw',{bubbles:true,detail:last}));
+              layer.dispatchEvent(new CustomEvent('rq-trips-draw',{bubbles:true,detail:pendingDraw}));
             }
             available=painted;
           }
@@ -340,8 +369,15 @@ function nativeView({slot,el,div,current,onEscape,select,failed}){
       slot.classList.remove('rq-trip-visible');
       available=false;started=Date.now();
     }
-    mode=kind;focus=active;last='';
-    if(painted)started=Date.now();
+    // Selecting another point on the same route changes the detail panel only.
+    const unchanged=painted&&kind==='map'&&mode===kind&&src===url&&!fit&&focus===active&&
+      items.length===rows.length&&items.every((r,i)=>{
+        const old=rows[i];
+        return old.route===r.route&&old.gps===r.gps&&old.markers===r.markers;
+      });
+    if(painted&&!unchanged)started=Date.now();
+    mode=kind;focus=active;
+    if(!unchanged){painted=false;pendingDraw=''}
     if(fit)reset++;
     if(src!==url){
       stop();url=src;
@@ -355,8 +391,37 @@ function nativeView({slot,el,div,current,onEscape,select,failed}){
     }
     rows=items;inspect();
   }
-  return {show,stop,repaint(){if(frame)inspect()}};
+  return {show,stop,repaint(){if(frame)inspect()},get visible(){return mode==='map'&&available}};
 }
+// Only the overview can be discarded. The list, route data and editable card stay mounted.
+function mapLifetime(pane,current,release,resume){
+  let enabled=false,onScreen=true,sleeping=false,timer=null;
+  const away=()=>document.hidden||!onScreen;
+  function setActive(value){
+    enabled=value;
+    if(!enabled||!away()){
+      clearTimeout(timer);timer=null;sleeping=false;
+    }else if(!sleeping&&timer===null){
+      timer=setTimeout(()=>{
+        timer=null;
+        if(enabled&&current()&&away()){sleeping=true;release()}
+      },30000);
+    }
+    return sleeping;
+  }
+  function visibility(){
+    if(!enabled||!current())return;
+    const was=sleeping;
+    if(!setActive(true)&&was)resume();
+  }
+  const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
+    onScreen=entries.at(-1).isIntersecting;visibility();
+  }):null;
+  observer?.observe(pane);
+  return {setActive,visibility,stop(){observer?.disconnect();setActive(false)}};
+}
+const byName=new Intl.Collator('ru',{numeric:true});
+const byDeparture=(a,b)=>(a.time||'99').localeCompare(b.time||'99')||byName.compare(a.number,b.number);
 function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current,table,track=()=>{},timed=()=>()=>{}}){
   const depot=mock?'all':base.split('/').at(-2);
   let dayMode=true,onlySelected=false,page=0;
@@ -370,14 +435,25 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
   const submit=el('button','rq-btn rq-primary','Показать рейсы');submit.type='submit';
   const reset=button('Очистить',()=>{clear();input.value='';date.value=day;changeMode(dayMode);date.focus()},'rq-quiet');
   const controls=div('rq-trip-inputs');
-  const preview=projection(fallback,div,button,select,mock);
-  const native=nativeView({slot,el,div,current,onEscape,select,failed(isCard){
+  let preview=null;
+  function releasePreview(){
+    preview?.stop();preview=null;fallback.hidden=true;
+  }
+  function showPreview(rows,fit){
+    fallback.hidden=false;
+    preview??=projection(fallback,div,button,select,mock);
+    preview.set(rows,active,fit);
+  }
+  const native=nativeView({slot,el,current,onEscape,select,ready:releasePreview,failed(isCard){
     if(isCard){blank.textContent='Карточка недоступна для встроенного просмотра.';blank.hidden=false}
     else{
       mapUnavailable=true;
-      if(scope&&!card&&current())preview.set(displayedRows(selectedRows(),active).rows,active,false);
+      if(scope&&!card&&current())showPreview(displayedRows(selectedRows(),active).rows,true);
     }
   }});
+  const lifetime=mapLifetime(pane,current,()=>{
+    native.stop();releasePreview();source='';
+  },()=>render(true,true));
   date.type='date';date.value=day;date.required=true;date.setAttribute('aria-label','Дата рейсов');
   input.placeholder='ID курьера или ссылки на маршруты';input.maxLength=12000;input.autocomplete='off';
   input.setAttribute('aria-label','ID курьера или ссылки на маршруты');
@@ -419,7 +495,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
   }
   pick.onfocus=pick.onpointerdown=options;
   function clear(){
-    tracker.reset();layers.hidden=true;progress.replaceChildren();
+    lifetime.setActive(false);releasePreview();tracker.reset();layers.hidden=true;progress.replaceChildren();
     task?.abort();task=null;native.stop();items=[];links=[];scope=null;
     tools.hidden=true;onlySelected=false;page=0;search.value='';picker.replaceChildren();list.scrollTop=0;
     more.hidden=true;listWrap.hidden=false;
@@ -427,7 +503,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
     pinned=[];visible.clear();active='';card='';source='';point=0;mapUnavailable=false;
     head.replaceChildren();list.replaceChildren();cardControls.replaceChildren();detail.replaceChildren();
     layout.hidden=true;head.hidden=true;cardControls.hidden=true;detail.hidden=true;
-    blank.replaceChildren();caption.hidden=true;caption.replaceChildren();preview.set([], '',true);
+    blank.replaceChildren();caption.hidden=true;caption.replaceChildren();
     submit.textContent='Показать рейсы';reset.hidden=true;
   }
   // A warehouse changes the candidate list. Only an explicit action changes the map.
@@ -451,9 +527,12 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
   const tracker=gps.manager({company:scopeCompany,mock,readPage,coordinate,current,notify(){
     if(!card&&scope&&items.length)render(false,true);
   }});
+  const visibility=()=>{tracker.setHidden(document.hidden);lifetime.visibility()};
+  visibility();
+  document.addEventListener('visibilitychange',visibility);
   const selectedRows=()=>items.filter(r=>visible.has(r.route));
-  const nextGPS=button('Загрузить ещё',()=>{track('gps_more');tracker.sync(selectedRows(),true);render(false)},'rq-quiet');
-  const retryGPS=button('Обновить GPS',()=>{track('gps_retry');tracker.reset();tracker.sync(selectedRows());render(true)},'rq-quiet');
+  const nextGPS=button('Загрузить ещё',()=>{track('gps_more');tracker.sync(selectedRows(),true,active);render(false)},'rq-quiet');
+  const retryGPS=button('Обновить GPS',()=>{track('gps_retry');tracker.reset();tracker.sync(selectedRows(),false,active);render(true)},'rq-quiet');
   layers.append(div('rq-gps-label','Проезды по GPS'),progress,nextGPS,retryGPS);
   function paintLayers(shown){
     layers.hidden=!!card||!shown.length;
@@ -488,7 +567,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
       const entry=warehouses.get(row.depot)||{name:row.depotName||depotText(row),count:0};
       entry.count++;warehouses.set(row.depot,entry);
     }
-    const choices=[...warehouses].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru',{numeric:true}));
+    const choices=[...warehouses].sort((a,b)=>byName.compare(a[1].name,b[1].name));
     const labels=new Map();
     for(const [,r] of choices)labels.set(r.name,(labels.get(r.name)||0)+1);
     const all=[...(depot==='all'?[['','Все склады · '+items.length]]:[]),...choices.map(([key,r])=>[key,r.name+
@@ -529,7 +608,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
     if(!currentPage.length)list.append(div('rq-caption',onlySelected?'Нет выбранных рейсов.':'Маршруты не найдены.'));
     for(const r of currentPage){
       const on=visible.has(r.route),row=div('rq-trip-row'),box=el('input');
-      const toggle=()=>{track(on?'route_remove':'route_add');showSet(on?[...visible].filter(i=>i!==r.route):[...visible,r.route])};
+      const toggle=()=>{track(on?'route_remove':'route_add');showSet(on?[...visible].filter(i=>i!==r.route):[...visible,r.route],on?'':r.route)};
       const nameButton=button('',()=>{if(!on){active=r.route;toggle()}else select(r.route)},'rq-trip-label');
       row.style.setProperty('--trip','var(--rq-trip-'+r.index+')');row.setAttribute('aria-current',String(r.route===active));
       box.type='checkbox';box.checked=on;box.setAttribute('aria-label','Показать маршрут '+tripName(r));
@@ -595,7 +674,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
       if(controller.signal.aborted)throw Error('timeout');
       loaded();items=rows;
       if(!items.length){notice.textContent='За '+shortDate(chosen)+' нет доступных маршрутов.';return}
-      items.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||a.number.localeCompare(b.number,'ru',{numeric:true}));
+      items.sort(byDeparture);
       items.forEach((r,i)=>{r.index=i%colors.length});
       warehouseOptions(previous);
       notice.textContent=mock?'Демо · условные маршруты, GPS и склады.':'';
@@ -621,8 +700,8 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
   function select(route,n=0,fit=false){
     if(!current()||!visible.has(route))return;
     track(n?'point_pick':'route_pick');
-    if(card)tracker.sync(selectedRows());
     active=route;point=n;card='';
+    tracker.sync(selectedRows(),false,active);
     let index=candidates().findIndex(r=>r.route===route);
     if(index<0){onlySelected=true;index=candidates().findIndex(r=>r.route===route)}
     page=Math.floor(Math.max(0,index)/rowsPerPage);render(fit);
@@ -630,12 +709,12 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
     if(row&&(row.offsetTop<list.scrollTop||row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight))
       list.scrollTop=Math.max(0,row.offsetTop-8);
   }
-  function showSet(ids){
+  function showSet(ids,priority=''){
     visible=new Set(ids);card='';point=0;
     if(!visible.size)onlySelected=false;
-    tracker.sync(selectedRows());
     if(!visible.has(active))active=items.find(r=>visible.has(r.route)&&r.points.length)?.route||
       items.find(r=>visible.has(r.route))?.route||'';
+    tracker.sync(selectedRows(),false,priority||active);
     render(true);
   }
   function render(fit,progressOnly=false){
@@ -651,9 +730,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
         }
       }
     }
-    const {rows:painted,dense}=displayedRows(shown,active);
-    const count=painted.reduce((sum,r)=>sum+r.markers.length+r.paths.length,0);
-    const missing=shown.reduce((sum,r)=>sum+r.count-r.points.length,0);
+    const suspended=lifetime.setActive(!card&&!!shown.length);
     if(!progressOnly){
       const title=dayMode?shortDate(scope.date)+' · Выбрано '+visible.size+' из '+items.length:'Курьер '+scope.courier+' · '+shortDate(scope.date);
       head.hidden=layout.hidden=false;
@@ -677,8 +754,9 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
       detail.hidden=true;detail.replaceChildren();
     }
     blank.hidden=true;blank.replaceChildren();
-    fallback.hidden=!!card||!count;caption.hidden=!!card;
+    caption.hidden=!!card;
     if(card&&selected){
+      releasePreview();
       cardControls.append(button('← Общая карта',()=>select(active,0,true),'rq-primary'),
         choose(shown.filter(r=>r.courier).map(r=>[r.route,tripName(r)]),card,v=>{card=active=v;render(false)},'Открытая карточка'));
       if(mock){
@@ -693,13 +771,17 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
       }
       return;
     }
+    if(suspended)return;
+    const {rows:painted,dense}=displayedRows(shown,active);
+    const count=painted.reduce((sum,r)=>sum+r.markers.length+r.paths.length,0);
+    const missing=shown.reduce((sum,r)=>sum+r.count-r.points.length,0);
     if(!count){
-      preview.set([], '',true);native.stop();source='';blank.hidden=false;
+      releasePreview();native.stop();source='';blank.hidden=false;
       blank.textContent=shown.length?(shown.some(r=>r.gps?.status==='loading')?'Загружаю проезды курьеров…':
         'Нет доступных координат и GPS-позиций для выбранных маршрутов.'):dayMode?'Отметьте маршруты в списке или добавьте все рейсы склада.':'Отметьте рейсы в списке или выберите все.';
       caption.hidden=true;return;
     }
-    if(!progressOnly||!slot.classList.contains('rq-trip-visible'))preview.set(painted,active,fit);
+    const anchor=shown.find(r=>r.courier);
     const baseLabel=mock?'Демо · условные улицы':'Схема без подложки';
     const legend=[shown.some(r=>r.gps?.lines)?'GPS · паузы дольше 5 минут не соединяются':
       shown.some(r=>r.gps?.status==='loading')?'Загружаю GPS…':'Нет проездов GPS · показаны точки маршрута',
@@ -713,11 +795,11 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
       if(selected.courier)detail.append(button('Открыть карточку',()=>{track('card_open');card=active;render(false)},'rq-trip-open'));
       detail.style.setProperty('--trip','var(--rq-trip-'+selected.index+')');
     }
-    const anchor=shown.find(r=>r.courier);
     if(!mock&&!mapUnavailable&&anchor){
       if(!source)source=cardURL(anchor);
       native.show(source,'map',painted,active,fit);
     }else native.stop();
+    if(!native.visible)showPreview(painted,fit);
   }
   async function load(){
     if(!current()||dayMode)return;
@@ -762,7 +844,7 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
         (items.length?' Доступны только карточки по найденным ссылкам. Список может быть неполным.':' Проверьте доступ или вставьте ссылки на карточки.');
       if(!items.length)return;
     }finally{clearTimeout(timeout)}
-    items.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||a.number.localeCompare(b.number,'ru',{numeric:true}));
+    items.sort(byDeparture);
     let depotMismatch=false;
     items.forEach((r,i)=>{
       r.courier=courier;r.index=i%colors.length;
@@ -779,12 +861,17 @@ function trips({host,company,base,day,mock,el,div,button,choose,onEscape,current
   }
   function repaint(){
     (isDark()?darkColors:colors).forEach((color,i)=>root.style.setProperty('--rq-trip-'+i,color));
-    preview.draw();native.repaint();
+    preview?.draw();native.repaint();
   }
   document.addEventListener('rq-theme-change',repaint);
   clear();options();changeMode(true);repaint();
   if(mock)loadDay();
-  return ()=>{document.removeEventListener('rq-theme-change',repaint);clear();preview.stop()};
+  return ()=>{
+    document.removeEventListener('visibilitychange',visibility);
+    document.removeEventListener('rq-theme-change',repaint);
+    lifetime.stop();clear();
+  };
 }
+globalThis.RQWorkday.mapLifetime=mapLifetime;
 globalThis.RQWorkday.trips=trips;
 })();

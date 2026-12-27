@@ -7,7 +7,15 @@ const store=chrome.storage.local;
 const queue=new Map(),generation=new Map(),blocked=new Set();
 const session=chrome.storage.session;
 const version=chrome.runtime.getManifest().version;
-const preview=!endpoint;
+// The consent record has a short per-company lock. Never hold it while waiting for HTTP.
+const controls=new Map();
+function withState(company,fn){
+  const job=(controls.get(company)||Promise.resolve()).then(fn);
+  const done=job.catch(()=>null);
+  controls.set(company,done);
+  done.then(()=>{if(controls.get(company)===done)controls.delete(company)});
+  return job;
+}
 const codeFor=id=>'C'+id;
 const stateKey=company=>'rq.metrics.'+company;
 const denyKey=company=>'rq.metricsOff.'+company;
@@ -32,8 +40,8 @@ async function denied(company){
 }
 function status(code,state,extra={}){
   const on=enabled(state,code);
-  return {enabled:on,preview,pilot:code,supported:!!chrome.offscreen?.createDocument,
-    delivery:on?state.delivery:null,recent:on&&preview?state.recent.filter(valid):[],...extra};
+  return {enabled:on,pilot:code,supported:!!chrome.offscreen?.createDocument,
+    delivery:on?state.delivery:null,...extra};
 }
 async function revoke(company,code){
   const key=stateKey(company),guard=denyKey(company);
@@ -74,7 +82,7 @@ async function configure(msg,company,code,epoch,latch){
   if(epoch!==generation.get(company))return status(code,null,{declined:true});
   if(!off&&enabled(state,code))return status(code,state);
   // Re-enabling after a refusal always rotates the installation ID.
-  const next={pilot:code,endpoint,installation:installation(),recent:[]};
+  const next={pilot:code,endpoint,installation:installation()};
   if(session)await session.remove(guard);
   if(epoch!==generation.get(company))return status(code,null,{declined:true});
   await store.set({[key]:next,[guard]:false});
@@ -82,7 +90,7 @@ async function configure(msg,company,code,epoch,latch){
   blocked.delete(company);
   return status(code,next);
 }
-async function track(msg,company,code,epoch,snapshot){
+async function prepare(msg,company,code,epoch,snapshot){
   if(epoch!==generation.get(company)||await denied(company))return;
   const key=stateKey(company),state=await read(key);
   const view=msg.type==='rq-metrics-view';
@@ -104,16 +112,21 @@ async function track(msg,company,code,epoch,snapshot){
   // A fresh default is visible, but it has not yet been saved by the user.
   if(uses.includes(action)&&saved&&
      (msg.observed===undefined||msg.observed===JSON.stringify(rows)))event.layout=rows;
-  if(!valid(event))return;
-  if(preview){
-    state.recent=[event,...state.recent].slice(0,20);
-    await store.set({[key]:state});return true;
-  }
+  if(valid(event))return event;
+}
+async function track(company,code,epoch,prepared){
+  const event=await prepared;
+  if(!event||epoch!==generation.get(company)||blocked.has(company))return;
   const ok=await sendTag(event,company,epoch).catch(()=>false);
-  if(epoch===generation.get(company)){
-    state.delivery={action,ok};
-    await store.set({[key]:state});
-  }
+  // A reply may arrive after revocation and even after a new installation ID was issued.
+  await withState(company,async()=>{
+    if(epoch!==generation.get(company)||blocked.has(company))return;
+    const key=stateKey(company),state=await read(key);
+    if(epoch!==generation.get(company)||!enabled(state,code)||state.installation!==event.installation)return;
+    const action=event.action;
+    if(state.delivery?.action===action&&state.delivery.ok===ok)return;
+    await store.set({[key]:{...state,delivery:{action,ok}}});
+  });
   return ok;
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
@@ -128,6 +141,8 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     if(msg.type==='rq-metrics-set'&&typeof msg.enabled!=='boolean')return;
     if(msg.type==='rq-metrics-set'&&msg.enabled===false){
       blocked.add(company);
+      // A new installation must not inherit the revoked queue's outstanding limit.
+      queue.delete(company);
       generation.set(company,(generation.get(company)||0)+1);
       const guard=denyKey(company);
       latch=Promise.all([stopTag(company),session?.set({[guard]:true}).catch(()=>{}),
@@ -146,18 +161,22 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     const url=new URL(sender.tab.url||sender.url),scope=scopeAt(url.pathname);
     if(url.origin!=='https://yandex.ru'||scope?.company!==company||!scope.dashboard)return;
   }
-  const previous=queue.get(company),epoch=generation.get(company);
-  if(!setting&&previous?.depth>=30)return;
-  // Read company storage at admission. A slow earlier HTTP response must not
-  // move this click to a different layout or promote a first unsaved click.
-  const snapshot=setting?null:read(keyFor(company)).then(saved=>({saved}),()=>null);
-  const job=(previous?.job||Promise.resolve()).then(()=>setting?
-    configure(msg,company,code,epoch,latch):track(msg,company,code,epoch,snapshot))
-    .catch(()=>setting?status(code,null,{error:msg.enabled===false?'revoke':'storage'}):null);
-  const entry={job,depth:(previous?.depth||0)+1};
+  const epoch=generation.get(company);
+  if(setting){
+    withState(company,()=>configure(msg,company,code,epoch,latch)).then(reply,
+      ()=>reply(status(code,null,{error:msg.enabled===false?'revoke':'storage'})));
+    return true;
+  }
+  const entry=queue.get(company)||{tail:Promise.resolve(),pending:0};
+  if(entry.pending>=30)return;
+  // Capture layout and consent in admission order, even while the preceding hit is in flight.
+  const snapshot=read(keyFor(company)).then(saved=>({saved}),()=>null);
+  const prepared=withState(company,()=>prepare(msg,company,code,epoch,snapshot)).catch(()=>null);
+  entry.pending++;
+  entry.tail=entry.tail.then(()=>track(company,code,epoch,prepared)).catch(()=>null);
   queue.set(company,entry);
-  job.then(result=>{
-    if(queue.get(company)===entry)queue.delete(company);
+  entry.tail.then(result=>{
+    if(--entry.pending===0&&queue.get(company)===entry)queue.delete(company);
     reply(result??null);
   });
   return true;

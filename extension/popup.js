@@ -18,36 +18,72 @@ async function currentKey(){
   const reply=await chrome.tabs.sendMessage(tab.id,{type:'rq-workday-scope'},{frameId:0});
   return keyFor(reply?.company);
 }
-const metrics=document.getElementById('metrics'),collect=document.getElementById('collect');
-async function telemetry(target,enabled){
+const byId=id=>document.getElementById(id);
+const metrics=byId('metrics'),collect=byId('collect'),help=byId('metric-help'),policy=byId('policy');
+const status=byId('metric-status'),retry=byId('retry'),delivery=byId('delivery');
+let telemetrySeq=0,changing=false,refresh=false;
+byId('counter').textContent='Яндекс Метрика · счётчик отключён';
+function explain(open){
+  help.setAttribute('aria-expanded',String(open));
+  policy.hidden=!open;
+}
+help.onclick=()=>explain(policy.hidden);
+metrics.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!policy.hidden){e.preventDefault();explain(false);help.focus()}
+});
+function showFailure(revoking){
+  metrics.hidden=false;retry.hidden=false;delivery.hidden=true;
+  collect.checked=false;collect.disabled=true;
+  status.className='metric-error';
+  status.textContent=revoking?
+    'Отключение не подтверждено. Повторите попытку. Если ошибка останется, отключите расширение в браузере.':
+    'Не удалось проверить настройку. Для остановки отправки нажмите «Отключить статистику».';
+  retry.textContent=revoking?'Повторить отключение':'Отключить статистику';
+}
+async function telemetry(target,enabled,opening=false){
   const company=/^rq\.workday\.(\d+)\.v1$/.exec(target)?.[1];
-  if(!company||!chrome.runtime?.sendMessage)return;
-  collect.disabled=true;
+  if(!company||!globalThis.RQPilot?.endpoint)return;
+  const seq=++telemetrySeq;
+  changing=true;refresh=false;
+  const current=()=>seq===telemetrySeq&&key===target;
+  byId('metric-company').textContent='Компания '+company+' · для всего профиля браузера';
+  collect.disabled=true;retry.disabled=true;
   try{
-    if(enabled!==undefined&&!manual&&await currentKey()!==target)throw Error();
-    const state=await chrome.runtime.sendMessage({type:enabled===undefined?'rq-metrics-get':'rq-metrics-set',company,enabled});
-    if(target!==key)return;
-    if(!state){metrics.hidden=true;return}
-    const {preview,recent}=state;
-    if(!state.supported){
-      metrics.hidden=true;
-      feedback.textContent='Статистика недоступна в этом браузере. Настройка рабочего дня доступна.';
+    // Revocation targets the displayed company even if the active tab changed.
+    if((enabled===true||opening)&&!manual&&await currentKey()!==target){
+      if(current())unavailable();
       return;
     }
-    metrics.hidden=false;collect.checked=state.enabled;
-    document.getElementById('metric-title').textContent='Делиться статистикой · компания '+company;
-    document.getElementById('policy').textContent='Только для этой компании. В Яндекс Метрику (счётчик отключён) передаются ID компании, базовый адрес кабинета, случайный код установки для этой компании, версия, действия, порядок и размеры блоков, время загрузки и категории ошибок. Метрика также видит IP и может получить идентификатор посетителя, параметры браузера, размер окна и часовой пояс. При отключении удаляется локальный код этой компании. Раскладки сохраняются.';
-    const result=document.getElementById('delivery');
-    result.hidden=!state.enabled;
-    result.textContent=!state.delivery?'Ожидаем первое действие.':(
+    if(!current())return;
+    // Chromium can keep the previous worker alive during an unpacked update.
+    // Older workers understand a plain get and ignore the optional opening flag.
+    const msg=enabled===undefined?{type:'rq-metrics-get',company,opening:opening&&!manual}:
+      {type:'rq-metrics-set',company,enabled};
+    const state=await chrome.runtime.sendMessage(msg);
+    if(!current())return;
+    if(!state||state.error||state.pilot!=='C'+company||typeof state.enabled!=='boolean'||
+        enabled!==undefined&&state.enabled!==enabled){
+      showFailure(enabled===false||state?.error==='revoke');return;
+    }
+    metrics.hidden=false;retry.hidden=true;status.className='';
+    collect.checked=state.enabled;
+    collect.disabled=!state.supported&&!state.enabled;
+    status.textContent=!state.supported?'Отправка недоступна в этом браузере.':
+      state.enabled?'Передаём в Метрику ID компании и действия с блоками, чтобы улучшать интерфейс.':
+      'Статистика выключена.';
+    delivery.hidden=!state.enabled;
+    delivery.textContent=!state.delivery?'Ожидаем первое действие.':(
       state.delivery.ok?'Метрика ответила на запрос «'+state.delivery.action+'». Появление в отчёте проверьте отдельно.':
       'Ответ Метрики на «'+state.delivery.action+'» не подтверждён. Рабочий день продолжает работать.');
-    document.getElementById('recent').hidden=!preview||!state.enabled;
-    metrics.querySelector('pre').textContent=recent.length?recent.map(e=>JSON.stringify(e,null,2)).join('\n'):'Пока нет событий. Откройте рабочий день и нажмите на нужный блок.';
-  }catch{
-    if(key===target){metrics.hidden=true;if(enabled!==undefined)feedback.textContent='Не удалось подтвердить выбор. Откройте меню ещё раз.'}
-  }finally{if(key===target)collect.disabled=false}
+  }catch{if(current())showFailure(enabled===false)}
+  finally{
+    if(current()){
+      changing=false;retry.disabled=false;
+      if(refresh&&retry.hidden)telemetry(target);
+    }
+  }
 }
+retry.onclick=()=>telemetry(key,false);
 collect.onchange=()=>telemetry(key,collect.checked);
 function unavailable(){
   key='';main.hidden=true;choose.hidden=false;
@@ -95,13 +131,21 @@ function option(label,idx,selected){
 function render(c){
   document.getElementById('native').replaceChildren(option('Штатный вид',-1,!c.enabled));
   document.getElementById('layouts').replaceChildren(...c.spaces.map((s,i)=>option(s.name,i,c.enabled&&i===c.active)));
-  feedback.textContent='Вид применяется к дашбордам этой компании в этом браузере.';
+  feedback.textContent='Раскладка сохраняется для этой компании.';
 }
-async function show(target){
+async function show(target,opening=false){
   key=target;choose.hidden=true;main.hidden=true;metrics.hidden=true;
-  const data=await read(target);
+  explain(false);
+  let data;
+  try{data=await read(target)}catch{}
   if(key!==target)return;
-  render(data);main.hidden=false;telemetry(target);
+  main.hidden=false;
+  if(data)render(data);
+  else{
+    byId('native').replaceChildren();byId('layouts').replaceChildren();
+    feedback.textContent='Не удалось прочитать раскладки. Откройте меню ещё раз.';
+  }
+  telemetry(target,undefined,opening);
 }
 choose.onsubmit=async e=>{
   e.preventDefault();
@@ -117,8 +161,16 @@ choose.onsubmit=async e=>{
     manual=true;await show(target);
   }catch{choose.hidden=false;feedback.textContent='Проверьте ссылку или числовой ID компании.'}
 };
-currentKey().then(show).catch(unavailable);
+currentKey().then(target=>show(target,true)).catch(unavailable);
 globalThis.chrome?.storage?.onChanged?.addListener((delta,area)=>{
-  if(key&&!saving&&area==='local'&&Object.hasOwn(delta,key))read(key).then(render).catch(()=>{});
+  if(!key||area!=='local')return;
+  const target=key,company=key.split('.')[2];
+  if(!saving&&Object.hasOwn(delta,key))read(key).then(c=>{if(key===target)render(c)}).catch(()=>{});
+  // Only react to consent changes, not delivery receipts for individual clicks.
+  const entry=delta['rq.metrics.'+company];
+  if(Object.hasOwn(delta,'rq.metricsOff.'+company)||entry?.oldValue?.installation!==entry?.newValue?.installation){
+    if(changing)refresh=true;
+    else if(retry.hidden)telemetry(target);
+  }
 });
 })();

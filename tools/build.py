@@ -58,6 +58,8 @@ def assemble(counter=None, tag=None):
         files['pilot.js'] = ('globalThis.RQPilot=Object.freeze(' +
                              json.dumps({'endpoint': 'tag:' + counter}) + ');\n').encode()
         manifest['permissions'].append('offscreen')
+        manifest['description'] = ('Неофициальное расширение для Яндекс Маршрутизации. '
+                                   'При новой установке статистика Метрики включена. Отключается в меню.')
         target = 'https://mc.yandex.ru/watch/' + counter
         csp['sandbox'] = csp['sandbox'].replace("connect-src 'none'", f'connect-src {target} {target}/1')
     files['manifest.json'] = (json.dumps(manifest, indent=2, ensure_ascii=False) + '\n').encode()

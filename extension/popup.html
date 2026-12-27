@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="popup.css">
 <script src="theme.js"></script>
 <script defer src="settings.js"></script>
+<script defer src="pilot.js"></script>
 <script defer src="popup.js"></script>
 </head>
 <body>
@@ -24,14 +25,28 @@
 <button type="submit">Показать раскладки</button>
 </form>
 <main hidden>
+<section id="metrics" aria-label="Статистика интерфейса" hidden>
+  <div class="metric-head">
+    <label for="collect" id="metric-title">Делиться статистикой</label>
+    <button id="metric-help" type="button" aria-label="Что собираем и зачем" aria-expanded="false" aria-controls="policy">?</button>
+    <input id="collect" type="checkbox" role="switch" aria-describedby="metric-company metric-status" disabled>
+  </div>
+  <p id="metric-company"></p>
+  <p id="metric-status" role="status"></p>
+  <div id="policy" hidden>
+    <p>Узнаём, какие блоки оставляют и как часто ими пользуются. Это помогает улучшать интерфейс.</p>
+    <p><strong>В Метрику передаём</strong> ID компании, базовый адрес кабинета, случайный код установки, версию, действия, порядок и размеры видимых блоков, время загрузки и категории ошибок.</p>
+    <p>Метрика видит IP и может получить ID посетителя, данные браузера, размер окна и часовой пояс.</p>
+    <p><strong>Не передаём</strong> содержимое заказов, телефоны, GPS, названия раскладок и текст из полей. Вебвизор выключен.</p>
+    <p>При отключении удаляем код установки. Раскладки и прежняя статистика сохраняются.</p>
+    <p id="counter"></p>
+    <p id="delivery" role="status" hidden></p>
+  </div>
+  <button type="button" id="retry" hidden>Повторить отключение</button>
+</section>
 <div id="native"></div>
 <h2>Мои раскладки</h2>
 <div id="layouts"></div>
-<section id="metrics" hidden>
-<label><input id="collect" type="checkbox"><strong id="metric-title"></strong></label>
-<p id="policy"></p><p id="delivery" role="status"></p>
-<details id="recent" hidden><summary>Посмотреть события</summary><pre></pre></details>
-</section>
 </main>
 <footer><span id="feedback" role="status">Загружаю раскладки…</span></footer>
 </body>

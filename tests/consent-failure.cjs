@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','extension',file),'utf8');
-const manifest=JSON.parse(read('manifest.json'));
+const manifest=JSON.parse(read('manifest.template.json'));
 const id='c'.repeat(32),ext='chrome-extension://'+id+'/',popup={id,url:ext+'popup.html'};
 const a='101',b='202',key=company=>'rq.metrics.'+company;
 

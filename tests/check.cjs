@@ -9,8 +9,8 @@ const {valid} = globalThis.RQAnalytics;
 const root = path.join(__dirname,'..','extension');
 const read = f => fs.readFileSync(path.join(root,f),'utf8');
 
-test('Source and forks have no configured counter or external connection',()=>{
-  const m=JSON.parse(read('manifest.json'));
+test('The source template needs packaging and has no external connections',()=>{
+  const m=JSON.parse(read('manifest.template.json'));
   assert.equal(m.manifest_version,3);
   assert.deepEqual(m.permissions,['storage']);
   for(const name of ['optional_permissions','host_permissions','optional_host_permissions',
@@ -25,8 +25,8 @@ test('Source and forks have no configured counter or external connection',()=>{
     assert(v.includes("connect-src 'none'")&&v.includes("script-src 'self'"));
     assert(!v.includes('unsafe-'));
   }
-  require('../extension/pilot.js');
-  assert.equal(globalThis.RQPilot.endpoint,'');
+  assert(!fs.existsSync(path.join(root,'manifest.json')));
+  assert(!fs.existsSync(path.join(root,'pilot.js')));
   assert(!fs.existsSync(path.join(root,'tag.js')));
   assert.match(read('frame.js'),/const id=0;/);
   assert.match(read('worker.js'),/if\(!endpoint\)return/);

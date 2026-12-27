@@ -5,7 +5,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
 const base=path.resolve(__dirname,'..','extension');
 const read=file=>fs.readFileSync(path.join(base,file),'utf8');
-const manifest=JSON.parse(read('manifest.json'));
+const manifest=JSON.parse(read('manifest.template.json'));
 const ext='chrome-extension://'+'b'.repeat(32)+'/',id='b'.repeat(32);
 const popup={id,url:ext+'popup.html'};
 const companyURL=c=>'https://yandex.ru/courier/companies/'+c+'/depots/all/dashboard';

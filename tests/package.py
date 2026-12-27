@@ -1,24 +1,75 @@
-"""Offline release checks. No request or vendor script execution."""
-import runpy
-import tempfile
+"""Test the single-package workflow locally without executing a vendor script."""
+from contextlib import redirect_stdout
+import hashlib
+import importlib.util
+import io
+import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 from unittest import TestCase, main
+from unittest.mock import patch
+from zipfile import ZipFile
 
-build = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'tools' / 'build.py'))
-assemble = build['assemble']
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / 'tools' / 'build.py'
+spec = importlib.util.spec_from_file_location('workday_build', SCRIPT)
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
 
 
 class PackageTests(TestCase):
-    def test_repeatable(self):
-        self.assertEqual(assemble(), assemble())
-
     def test_requires_matching_module_and_counter(self):
         with tempfile.TemporaryDirectory() as location:
             tag = Path(location) / 'tag.js'
             tag.write_bytes(b' ' * 285758)
-            for args in [('10001', None), (None, tag), ('other', tag), ('10001', tag)]:
-                with self.assertRaises(ValueError):
-                    assemble(*args)
+            for args in [(None, None), ('10001', None), (None, tag), ('other', tag), ('0', tag), ('10001', tag)]:
+                with self.subTest(counter=args[0], has_tag=args[1] is not None), self.assertRaises(ValueError):
+                    build.assemble(*args)
+
+    def test_no_default_or_partial_build(self):
+        with tempfile.TemporaryDirectory() as location:
+            root = Path(location)
+            script = root / 'build.py'
+            shutil.copyfile(SCRIPT, script)
+            for args in [[], ['--counter', '10001'], ['--tag', 'tag.js']]:
+                result = subprocess.run([sys.executable, str(script), *args], capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse((root / 'dist').exists())
+
+    def test_one_reproducible_zip_with_counter_and_checksum(self):
+        # The in-memory test module alone accepts this inert fixture. No network or real counter.
+        with tempfile.TemporaryDirectory() as location:
+            root = Path(location)
+            tag = root / 'tag.js'
+            tag.write_bytes(b' ' * 285758)
+            for name in build.NOTICES:
+                shutil.copyfile(ROOT / name, root / name)
+            fixture_sha = hashlib.sha256(tag.read_bytes()).hexdigest()
+            with patch.multiple(build, ROOT=root, TAG_SHA=fixture_sha), \
+                    patch.object(sys, 'argv', [str(SCRIPT), '--counter', '10001', '--tag', str(tag)]):
+                version, expected = build.assemble('10001', tag)
+                with redirect_stdout(io.StringIO()):
+                    build.main()
+            dest = root / 'dist' / f'RouteQ-Workday-{version}.zip'
+            checksum = dest.with_suffix('.zip.sha256')
+            self.assertEqual(set(dest.parent.iterdir()), {dest, checksum})
+            self.assertEqual(dest.read_bytes(), expected)
+            self.assertEqual(checksum.read_text(), f'{hashlib.sha256(expected).hexdigest()}  {dest.name}\n')
+            with ZipFile(dest) as z:
+                self.assertIsNone(z.testzip())
+                self.assertNotIn('manifest.template.json', z.namelist())
+                self.assertEqual(z.read('tag.js'), tag.read_bytes())
+                self.assertIn(b'tag:10001', z.read('pilot.js'))
+                self.assertIn(b'const id=10001;', z.read('frame.js'))
+                self.assertIn('счётчик 10001', z.read('popup.js').decode())
+                manifest = json.loads(z.read('manifest.json'))
+                self.assertEqual(manifest['permissions'], ['storage', 'offscreen'])
+                policy = manifest['content_security_policy']['sandbox']
+                url = 'https://mc.yandex.ru/watch/10001'
+                self.assertIn(f'connect-src {url} {url}/1;', policy)
 
 
 if __name__ == '__main__':

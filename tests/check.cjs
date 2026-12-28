@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const {createHash,createPublicKey} = require('node:crypto');
 const {parse,report,compare,actions} = require('../metrika/report.cjs');
 const {init,checked,all,scopeAt} = globalThis.RQWorkday;
 const {valid} = globalThis.RQAnalytics;
@@ -14,7 +15,7 @@ test('The source template needs packaging and has no external connections',()=>{
   assert.equal(m.manifest_version,3);
   assert.deepEqual(m.permissions,['storage']);
   for(const name of ['optional_permissions','host_permissions','optional_host_permissions',
-    'web_accessible_resources','externally_connectable','update_url','key'])assert(!Object.hasOwn(m,name));
+    'web_accessible_resources','externally_connectable','update_url'])assert(!Object.hasOwn(m,name));
   const prefix='https://yandex.ru/courier/companies/*';
   for(const s of m.content_scripts){
     assert.deepEqual(s.matches,[s.world==='MAIN'?prefix+'/depots/*/couriers/*/routes/*':prefix]);
@@ -38,6 +39,16 @@ test('The source template needs packaging and has no external connections',()=>{
   for(const name of fs.readdirSync(root).filter(n=>n.endsWith('.js'))){
     assert(!/\beval\(|\.innerHTML\s*=|document\.write\(|new Function\(/.test(read(name)),name);
   }
+});
+test('Unpacked extension keeps the same Chromium ID across releases',()=>{
+  const der=Buffer.from(JSON.parse(read('manifest.template.json')).key,'base64');
+  const format={type:'spki',format:'der'};
+  const key=createPublicKey({...format,key:der});
+  assert.equal(key.asymmetricKeyType,'rsa');
+  assert.deepEqual(key.export(format),der);
+  const id=createHash('sha256').update(der).digest('hex').slice(0,32)
+    .replace(/[0-9a-f]/g,n=>String.fromCharCode(97+parseInt(n,16)));
+  assert.equal(id,'oinedkgdfbddhldjioknhdmfadebmdai');
 });
 test('Scope, saved layout, strict import and migration to 17 blocks',()=>{
   assert.equal(scopeAt('/courier/companies/12345').company,'12345');

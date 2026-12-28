@@ -39,6 +39,24 @@ class PackageTests(TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertFalse((root / 'dist').exists())
 
+    def test_rejects_missing_or_replaced_extension_key(self):
+        with tempfile.TemporaryDirectory() as location:
+            root = Path(location)
+            tag = root / 'tag.js'
+            tag.write_bytes(b' ' * 285758)
+            for name in build.FILES:
+                shutil.copyfile(build.SRC / name, root / name)
+            template = 'manifest.template.json'
+            original = json.loads((build.SRC / template).read_bytes())
+            with patch.multiple(build, SRC=root, TAG_SHA=hashlib.sha256(tag.read_bytes()).hexdigest()):
+                for change in [{}, {'key': None}, {'key': 'AAAA'}, {'key': '!'}]:
+                    modified = original.copy()
+                    del modified['key']
+                    modified.update(change)
+                    (root / template).write_text(json.dumps(modified))
+                    with self.subTest(change=change), self.assertRaises(ValueError):
+                        build.assemble('10001', tag)
+
     def test_one_reproducible_zip_with_counter_and_checksum(self):
         # The in-memory test module alone accepts this inert fixture. No network or real counter.
         with tempfile.TemporaryDirectory() as location:
@@ -66,6 +84,9 @@ class PackageTests(TestCase):
                 self.assertIn(b'const id=10001;', z.read('frame.js'))
                 self.assertIn('счётчик 10001', z.read('popup.js').decode())
                 manifest = json.loads(z.read('manifest.json'))
+                template = json.loads((build.SRC / 'manifest.template.json').read_bytes())
+                self.assertEqual(manifest['key'], template['key'])
+                self.assertNotIn('update_url', manifest)
                 self.assertEqual(manifest['permissions'], ['storage', 'offscreen'])
                 policy = manifest['content_security_policy']['sandbox']
                 url = 'https://mc.yandex.ru/watch/10001'

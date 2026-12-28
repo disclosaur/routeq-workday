@@ -1,5 +1,6 @@
 """Build the extension with a verified local copy of Yandex Metrica. Requires Python 3.10+ and no dependencies."""
 import argparse
+import base64
 import hashlib
 import io
 import json
@@ -15,6 +16,8 @@ theme.css theme.js transport.js trips-gps.js trips-map.js trips.js worker.js
 workspace.css workspace.js""".split()
 NOTICES = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'PRIVACY.md']
 TAG_SHA = 'a0f6656adf44633b8cfe53b5f6f859224fa2e5f0f4d91182d26d3e042e8016d7'
+# Pin the complete SHA-256 of the public SubjectPublicKeyInfo, not just the Chromium ID.
+PUBLIC_KEY_SHA = 'e8d43a6351337b398ead73c50341c308565fae7a487c827102d068d8d28797e5'
 
 
 def require(value, message):
@@ -41,7 +44,10 @@ def assemble(counter, tag):
     require(f"const VERSION='{version}';" in files['workspace.js'].decode(), 'Version mismatch')
     require(manifest['permissions'] == ['storage'] and manifest['manifest_version'] == 3, 'Unexpected permissions')
     require(not set(manifest).intersection({'host_permissions', 'externally_connectable', 'web_accessible_resources',
-        'optional_permissions', 'optional_host_permissions', 'update_url', 'key'}), 'Unexpected access')
+        'optional_permissions', 'optional_host_permissions', 'update_url'}), 'Unexpected access')
+    key = manifest.get('key')
+    require(isinstance(key, str) and hashlib.sha256(base64.b64decode(key, validate=True)).hexdigest() == PUBLIC_KEY_SHA,
+            'Missing or unexpected extension public key')
     csp = manifest['content_security_policy']
     require(all("connect-src 'none'" in policy for policy in csp.values()), 'Unexpected network policy')
 

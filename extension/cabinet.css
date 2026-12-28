@@ -308,6 +308,78 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row_isLock
   color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;
 }
 
+/* Planning owns its page background and the frames around the tables and map.
+   The original grid has horizontal headings. Solver V2 uses side rails. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver__header,.solver-v2){
+  --solver-border-color:var(--rq-line);--negative-diff:var(--rq-error);--positive-diff:var(--rq-active);
+  color:var(--rq-ink)!important;background-color:var(--rq-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver .layout .react-grid-item,.solver .solution-loader,
+  .solver-routes__header,.solver-active-route__header,.solver-orders__header,.solver-data-grid,
+  .solver-v2-header-layout,.solver-v2-panel,.solver-v2-panel__sidebar,.solver-v2-panel .bb-ui-data-table-2__tbody){
+  color:var(--rq-ink)!important;background-color:var(--rq-card)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-grid__grid-container,.solver-v2-map){outline-color:var(--rq-line)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .react-grid-item.react-grid-placeholder{
+  background-color:var(--rq-link-bg)!important;border-color:var(--rq-focus)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-header__date,.solver-routes__title,.solver-active-route__title,
+  .solver-orders__title,.solver-v2-header-layout__title,.solver-v2-panel__sidebar-counter){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-header__subtitle,.solver-v2-header-layout__subtitle,
+  .solver-v2-panel__sidebar-icon,.solver-v2-routes__placeholder,.solver-v2-map__drag-handle,
+  .solver .column-settings__gear .bb-ui-gear-button,.solver-v2-columns-settings__gear .bb-ui-gear-button){
+  color:var(--rq-sub)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__counter,.solver-active-route__counter,.solver-orders__counter){
+  color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__change-vehicle:not(.solver-routes__change-vehicle_disabled),.solver .column-settings__gear .bb-ui-gear-button:hover,
+  .solver-v2-columns-settings__gear .bb-ui-gear-button:hover){color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-routes__change-vehicle_disabled{color:var(--rq-disabled)!important}
+/* Keep sticky totals opaque even above scrolling rows. Preserve the colour of metric deltas. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-data-grid__footer,.solver-v2-panel .bb-ui-data-table-2__tfoot,
+  .solver-v2-panel .bb-ui-data-table-2__tfoot .bb-ui-data-table-2__td_footer){
+  color:var(--rq-copy)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-active-route_isRowsSelected,.solver-orders_isRowsSelected) .solver-data-grid__footer-cell{
+  background-color:var(--rq-link-bg)!important;color:var(--rq-ink)!important;
+}
+/* The old grid wraps a row in a drag target. V2 applies the state to the row itself.
+   Carry that state through opaque cells without recolouring route dots or map markers. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__route_added,.solver-active-route__order_added,
+  .solver-v2-routes__route_changed,.solver-v2-active-route__row_changed,.solver-v2-dropped-orders__row_changed){
+  --rq-plan-row:var(--rq-warning-bg);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__route,.solver-active-route__order,.solver-orders__order,
+  .solver-v2-routes__route,.solver-v2-active-route__row,.solver-v2-dropped-orders__row):is(:hover,:focus){
+  --rq-plan-row:var(--rq-hover);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) :is(.solver-routes__route_active,
+  .solver-active-route__order_active,.solver-active-route__order_selected,.solver-orders__order_active,.solver-orders__order_selected,
+  .solver-v2-routes__route_active,.solver-v2-active-route__row_selected,.solver-v2-dropped-orders__row_selected){
+  --rq-plan-row:var(--rq-link-bg);--rq-plan-accent:inset 3px 0 var(--rq-focus);
+}
+html[data-rq-cabinet][data-rq-theme=dark] .solver .solver-data-grid .react-grid-Cell--selected{--rq-plan-row:var(--rq-link-bg)}
+html[data-rq-cabinet][data-rq-theme=dark] .solver .solver-data-grid :is(.react-grid-Row,.react-grid-Cell:not(.react-grid-Cell--selected),.react-grid-Cell__value),
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2 .solver-v2-panel .bb-ui-data-table-2__tbody :is(.bb-ui-data-table-2__tr,.bb-ui-data-table-2__td){
+  background-color:var(--rq-plan-row,var(--rq-card))!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-data-grid .react-grid-Cell:first-child .react-grid-Cell__value,
+  .solver-v2-panel .bb-ui-data-table-2__tbody .bb-ui-data-table-2__td:first-child){box-shadow:var(--rq-plan-accent,revert)}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel :is(.solver-v2-active-route_empty-drop-target,
+  .solver-v2-dropped-orders_drop-target,.solver-v2-routes__route_drop-target,.bb-ui-data-table-2__tr_placeholder,
+  .bb-ui-data-table-2__tr_isOver){--rq-plan-row:var(--rq-link-bg);outline-color:var(--rq-focus);border-color:var(--rq-focus)}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel :is(.solver-v2-dropped-orders_drop-target-over,
+  .solver-v2-routes__route_drop-over,.bb-ui-data-table-2__tbody_empty-droppable){--rq-plan-row:var(--rq-hover)}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel .bb-ui-data-table-2__tbody .bb-ui-data-table-2__spacer-row{
+  background-color:var(--rq-plan-row,var(--rq-card))!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon-container{background-color:var(--rq-plan-row,var(--rq-card))!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__cell-fade{
+  background-image:linear-gradient(270deg,var(--rq-plan-row,var(--rq-card)),transparent)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon{color:var(--rq-link)!important}
+
 /* Only the v2 base tile pane. Never filter markers, vehicle tracks, photos,
    controls, credits, or the container of a third-party document. */
 html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-route__map,.rq-workday-atlas,[class*="ymaps-2-"][class$="-map"]){background-color:var(--rq-map)!important}

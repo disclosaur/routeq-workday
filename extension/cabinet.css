@@ -464,8 +464,95 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__ce
 html[data-rq-cabinet][data-rq-theme=dark] .calendar-copy-cell__icon,
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon{color:var(--rq-link)!important}
 
-/* Only the v2 base tile pane. Never filter markers, vehicle tracks, photos,
-   controls, credits, or the container of a third-party document. */
+/* Single route. The page owns the gutters even when there are no stops. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier[data-test-anchor="single-courier-page-view"],.courier-route-details,
+  .courier-route-details__section,.courier-route-details__item,.courier-route-details-photo-gallery_fullScreen,
+  .courier-route-details-photo-gallery__container_fullScreen,.courier-route__route-settings){
+  background-color:var(--rq-card)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details__item:nth-child(odd){background-color:var(--rq-inset)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details__header{background-color:var(--rq-raised)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details__header:hover{background-color:var(--rq-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier__name,.courier__stub-title,.courier-route-details__title,
+  .courier-route-details__value,.courier-route-details__header){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier__empty-routes,.courier-route-details__label,.courier-route-details__empty-line,
+  .courier-route-details .sms-enabled-in,.courier-route-details .route-built-at__tooltip-timezone){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.courier__back-link,.courier-route-details__chevron,.courier-route-details__chevron-hint,
+  .courier-route-details .sms-enabled-in__info-link,.courier-route-details-photo-gallery__link,
+  .courier-route__route-settings .bb-ui-button_priority_secondary:not(:disabled) .bb-ui-button__icon){color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details .bb-ui-info-icon__icon{color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details .bb-ui-info-icon__icon:hover{color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details .bb-ui-info-icon__icon path{fill:currentColor!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-details .bb-ui-info-icon__icon circle{stroke:currentColor!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__route-settings .change-shared-with-companies__counter_isEmpty{
+  background-color:var(--rq-inset)!important;color:var(--rq-sub)!important;
+}
+
+/* Playback is a sibling of the map. Retain the player's disabled state. */
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control__container,.time-control){
+  background-color:var(--rq-card)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .time-info{color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-info_timezone_server,.time-info__subrow){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control__prev-step,.time-control__next-step){color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control__prev-step,.time-control__next-step):hover{color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .time-control__slider-rail{background-color:var(--rq-control)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .time-control__slider-track{background-color:var(--rq-focus)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .time-control__slider-handle{
+  background-color:var(--rq-link)!important;border-color:var(--rq-inset)!important;box-shadow:0 0 0 2px var(--rq-focus)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .time-control__slider-handle:is(:hover,:active,.time-control__slider-handle-dragging,.time-control__slider-handle_dragging){
+  background-color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control__slider-handle,.time-control__prev-step,.time-control__next-step):focus-visible{
+  outline:2px solid var(--rq-focus)!important;outline-offset:4px;
+}
+
+/* The inner value and frozen column can both obscure row selection. */
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .styled-data-table__header-title{color:var(--rq-copy)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 :is(.empty-cell,.courier-route-table-v2__hint-info){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .styled-data-table__footer{
+  color:var(--rq-copy)!important;background-color:var(--rq-card)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Row{--rq-stop-bg:var(--rq-card)}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Row.courier-route-row-render_isSubrow{--rq-stop-bg:var(--rq-inset)}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Row:hover{--rq-stop-bg:var(--rq-hover)}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Row:is(.row-selected,.row-context-menu,[aria-selected=true]),
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Cell--selected{--rq-stop-bg:var(--rq-link-bg)}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 :is(.react-grid-Row,.react-grid-Row .react-grid-Cell,.react-grid-Row .react-grid-Cell__value),
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Row .react-grid-Cell:first-child::before{
+  background-color:var(--rq-stop-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 :is(.react-grid-Cell--frozen.rdg-last--frozen,.react-grid-HeaderCell--frozen:last-of-type)::after{
+  background-image:linear-gradient(90deg,var(--rq-stop-bg,var(--rq-inset)),transparent)!important;
+}
+
+/* Yandex Maps 2.1 controls in the route only. Keep the traffic indicator,
+   numbered pins, samples, photos and track colours supplied by the app. */
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.courier-map__map-control,.ymaps-control-container,
+  .ymaps-2-1-79-float-button,.ymaps-2-1-79-listbox__button,.ymaps-2-1-79-listbox__panel,.ymaps-2-1-79-listbox__list-item,
+  .ymaps-2-1-79-zoom__plus,.ymaps-2-1-79-zoom__minus,.ymaps-2-1-79-zoom__runner,.ymaps-2-1-79-traffic__panel-content){
+  background-color:var(--rq-raised)!important;border-color:var(--rq-control)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.ymaps-2-1-79-float-button-text,.ymaps-2-1-79-listbox__button-text,
+  .ymaps-2-1-79-listbox__list-item-text,.ymaps-2-1-79-traffic__switcher-item){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.ymaps-2-1-79-listbox__list-separator,.ymaps-2-1-79-zoom__scale){background-color:var(--rq-control)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.courier-map__map-control,.ymaps-2-1-79-float-button,.ymaps-2-1-79-listbox__button,
+  .ymaps-2-1-79-listbox__list-item,.ymaps-2-1-79-zoom__plus,.ymaps-2-1-79-zoom__minus):is(:hover,:active){background-color:var(--rq-hover)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.ymaps-2-1-79-float-button.ymaps-2-1-79-_checked,
+  .ymaps-2-1-79-float-button.ymaps-2-1-79-_pressed,.ymaps-2-1-79-listbox__list-item_selected_yes,.ymaps-2-1-79-traffic__switcher-item_selected_yes){
+  background-color:var(--rq-link-bg)!important;box-shadow:inset 0 0 0 1px var(--rq-link)!important;
+}
+@media (forced-colors:none){
+  html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.ymaps-2-1-79-zoom__icon,.ymaps-2-1-79-float-button-icon_icon_ruler,
+    .ymaps-2-1-79-float-button-icon_icon_plus,.ymaps-2-1-79-float-button-icon_icon_minus,.ymaps-2-1-79-float-button-icon_icon_runner,
+    .ymaps-2-1-79-listbox__button-icon,.ymaps-2-1-79-listbox__button-arrow),
+  html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .ymaps-2-1-79-listbox__list-item_selected_yes .ymaps-2-1-79-listbox__list-item-text::before{
+    filter:brightness(0) invert(.9);
+  }
+}
+
+/* Filter only the base tiles. */
 html[data-rq-cabinet][data-rq-theme=dark] :is(.courier-route__map,.rq-workday-atlas,[class*="ymaps-2-"][class$="-map"]){background-color:var(--rq-map)!important}
 @media (forced-colors:none){
   html[data-rq-cabinet][data-rq-theme=dark] [class*="ymaps-2-"][class*="-ground-pane"]:not(:has(img[src*="sat0"],img[src*="satellite"],img[src*="l=sat"])){

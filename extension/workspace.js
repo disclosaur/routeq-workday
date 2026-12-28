@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='0.10.9';
+const VERSION='0.10.10';
 if(window.top!==window)return;
 const mock=document.documentElement.hasAttribute('data-rq-fixture') && location.hostname!=='yandex.ru';
 if(mock && !['file:','http:','https:'].includes(location.protocol))return;

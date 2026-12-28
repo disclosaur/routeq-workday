@@ -3,6 +3,7 @@
 const {chromium}=require('playwright');
 const {checkPlanning}=require('./check-planning.cjs');
 const {checkCalendar}=require('./check-calendar.cjs');
+const {checkRoute}=require('./check-route.cjs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
@@ -75,7 +76,12 @@ async function check(browser,dir,reference){
     const now=await check(browser,current,false);
     const planning=await checkPlanning(browser,current,contrast,false);
     const calendar=await checkCalendar(browser,current,contrast,false);
+    const route=await checkRoute(browser,current,contrast,false);
     if(previous){
+      const oldRoute=await checkRoute(browser,previous,contrast,true);
+      assert.deepEqual(route.light,oldRoute.light);
+      assert.deepEqual(route.native,oldRoute.native);
+      console.log('Previous route bright surfaces',oldRoute.bright,'minimum contrast',oldRoute.min);
       const old=await check(browser,previous,true);
       const before=await checkPlanning(browser,previous,contrast,true);
       const oldCalendar=await checkCalendar(browser,previous,contrast,true);
@@ -90,5 +96,6 @@ async function check(browser,dir,reference){
     console.log('Name contrast',now.ratio,'search background',now.dark.wrap,'height',now.dark.height);
     console.log('Planning title contrast',planning.title,'minimum',planning.min,'labels',planning.count);
     console.log('Calendar bright samples',calendar.bright,'minimum contrast',calendar.min,'labels',calendar.count);
+    console.log('Route bright surfaces',route.bright,'minimum contrast',route.min,'labels',route.count);
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

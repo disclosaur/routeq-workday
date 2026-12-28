@@ -2,6 +2,7 @@
 // Local fixtures only. Optional development dependency: Playwright with Chromium.
 const {chromium}=require('playwright');
 const {checkPlanning}=require('./check-planning.cjs');
+const {checkCalendar}=require('./check-calendar.cjs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
@@ -73,9 +74,13 @@ async function check(browser,dir,reference){
     const [current=path.join(__dirname,'../extension'),previous]=process.argv.slice(2);
     const now=await check(browser,current,false);
     const planning=await checkPlanning(browser,current,contrast,false);
+    const calendar=await checkCalendar(browser,current,contrast,false);
     if(previous){
       const old=await check(browser,previous,true);
       const before=await checkPlanning(browser,previous,contrast,true);
+      const oldCalendar=await checkCalendar(browser,previous,contrast,true);
+      assert.deepEqual(calendar.light,oldCalendar.light);
+      console.log('Previous calendar bright samples',oldCalendar.bright);
       assert.deepEqual(planning.light,before.light);
       console.log('Previous planning title contrast',before.title);
       assert.deepEqual(now.light,old.light);assert.deepEqual(now.native,old.native);
@@ -84,5 +89,6 @@ async function check(browser,dir,reference){
     }
     console.log('Name contrast',now.ratio,'search background',now.dark.wrap,'height',now.dark.height);
     console.log('Planning title contrast',planning.title,'minimum',planning.min,'labels',planning.count);
+    console.log('Calendar bright samples',calendar.bright,'minimum contrast',calendar.min,'labels',calendar.count);
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

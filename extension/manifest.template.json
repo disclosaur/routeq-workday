@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Мой рабочий день для Яндекс Маршрутизации",
   "description": "Неофициальное расширение для настройки мониторинга. Раскладки по компаниям, общая карта, светлая и тёмная темы.",
-  "version": "0.10.8",
+  "version": "0.10.9",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArVHHSxPC8csupfQFfbXD3tPCo9lOmpCKRBGd5PTc1RZe5+UIDokQLyKj3IjPz1tfkdwEHhKaeaXrvvGByf19fbcAZ3m7w1u7FtEuxsRH1OBc/LuHndfNQ9W9/3Qurm9wiTFq4zNjMQ539auO61j6rOCWX3J8Jues8/BpfVK4V8dJUzzNMXhRrpVADyc1SdGAr10loXq4T0d63MJFUpWFF9guRThVcj9MBatdEVOaw7AxB58ufW2scLGiNX73/Z1reSymwYcRztq3DwjQNL/ryiUCxMwM5gEZe54q32rIEifOmKQx+PykcsstUneU8/xlPdQarDLehloIarMF0BWXeQIDAQAB",
   "permissions": [
     "storage"

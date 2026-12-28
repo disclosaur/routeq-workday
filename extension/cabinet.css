@@ -310,7 +310,8 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row_isLock
 
 /* Planning owns its page background and the frames around the tables and map.
    The original grid has horizontal headings. Solver V2 uses side rails. */
-html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver__header,.solver-v2){
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver__header,.solver-v2,
+  .solution-viewer,.solution-viewer-header,.calendar-solution-viewer-v2){
   --solver-border-color:var(--rq-line);--negative-diff:var(--rq-error);--positive-diff:var(--rq-active);
   color:var(--rq-ink)!important;background-color:var(--rq-bg)!important;
 }
@@ -320,7 +321,7 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.solver .layout .react-grid-item,.
   color:var(--rq-ink)!important;background-color:var(--rq-card)!important;border-color:var(--rq-line)!important;
 }
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-grid__grid-container,.solver-v2-map){outline-color:var(--rq-line)!important}
-html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .react-grid-item.react-grid-placeholder{
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2,.calendar-grid-layout,.calendar-solution-viewer-v2-grid__layout) .react-grid-item.react-grid-placeholder{
   background-color:var(--rq-link-bg)!important;border-color:var(--rq-focus)!important;
 }
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-header__date,.solver-routes__title,.solver-active-route__title,
@@ -337,34 +338,114 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__change-vehicle:not
   .solver-v2-columns-settings__gear .bb-ui-gear-button:hover){color:var(--rq-link)!important}
 html[data-rq-cabinet][data-rq-theme=dark] .solver-routes__change-vehicle_disabled{color:var(--rq-disabled)!important}
 /* Keep sticky totals opaque even above scrolling rows. Preserve the colour of metric deltas. */
-html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-data-grid__footer,.solver-v2-panel .bb-ui-data-table-2__tfoot,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-data-grid__footer,.solution-viewer-data-grid__footer,.solver-v2-panel .bb-ui-data-table-2__tfoot,
   .solver-v2-panel .bb-ui-data-table-2__tfoot .bb-ui-data-table-2__td_footer){
   color:var(--rq-copy)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
 }
-html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-active-route_isRowsSelected,.solver-orders_isRowsSelected) .solver-data-grid__footer-cell{
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-active-route_isRowsSelected,.solver-orders_isRowsSelected) .solver-data-grid__footer-cell,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-active-route_isRowsSelected,.calendar-dropped-locations_isRowsSelected,
+  .calendar-solution-viewer-v2-dropped-locations_multiselect) .solution-viewer-data-grid__footer-cell{
   background-color:var(--rq-link-bg)!important;color:var(--rq-ink)!important;
 }
+
+/* Calendar solutions use a different page and grid. The fourth panel (metrics)
+   shares generic class names with other screens, so scope it to the calendar. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-grid-layout .react-grid-item,.calendar-routes__header,
+  .calendar-active-route__header,.calendar-dropped-locations__header,.calendar-grid-layout .metrics__header,
+  .solution-viewer-data-grid,.calendar-solution-viewer-v2-grid__item,.calendar-solution-viewer-v2-header-layout,
+  .calendar-solution-viewer-v2-panel,.calendar-solution-viewer-v2-panel__sidebar,.calendar-solution-viewer-v2-batch-progress-badge){
+  color:var(--rq-ink)!important;background-color:var(--rq-card)!important;
+  border-color:var(--rq-line)!important;outline-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer-header__title,.calendar-routes__title,.calendar-active-route__title,
+  .calendar-dropped-locations__title,.calendar-grid-layout .metrics__title,.calendar-solution-viewer-v2-header-layout__title,
+  .calendar-solution-viewer-v2-panel__sidebar-counter,.calendar-solution-viewer-v2-panel__sidebar-counter .bb-ui-counter){
+  color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-panel__sidebar-counter .bb-ui-counter{background-color:transparent!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-routes__counter,.calendar-active-route__counter,.calendar-dropped-locations__counter){
+  color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-column-settings__gear,.calendar-solution-viewer-v2-panel__sidebar-column-settings) .bb-ui-gear-button,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer__cell-label-pow-title,.calendar-solution-viewer-v2-header-layout__subtitle,
+  .calendar-solution-viewer-v2-empty-state,.calendar-solution-viewer-v2-panel__sidebar-icon,.calendar-solution-viewer-v2-metric-delta){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-column-settings__gear,.calendar-solution-viewer-v2-panel__sidebar-column-settings) .bb-ui-gear-button:hover,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer-data-grid .react-grid-HeaderCell-sortable:hover,
+  .calendar-routes__change-employee:not(.calendar-routes__change-employee_disabled),.calendar-solution-viewer-v2-date-range-filter__trigger){
+  color:var(--rq-link)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-routes__change-employee_disabled{color:var(--rq-disabled)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-header__divider{background-color:var(--rq-line)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-metric-delta_improved{color:var(--rq-active)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-metric-delta_worsened{color:var(--rq-error)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer,.calendar-solution-viewer-v2) .paranja{background-color:var(--backdrop)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .solution-viewer-data-grid .react-loading-skeleton{
+  --base-color:var(--rq-inset);--highlight-color:var(--rq-hover);
+}
+
+/* The calendar filter popovers are mounted outside the page container. */
+html[data-rq-cabinet][data-rq-theme=dark]:has(.solution-viewer-header) :is(.filters-overlay__overlay-content .filters-overlay__body,.employees-picker__list>div),
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-employees-filter__list>div,.calendar-solution-viewer-v2-sum-hint,
+  .calendar-solution-viewer-v2-additional-filters__body,.calendar-solution-viewer-v2-search__overlay,
+  .calendar-solution-viewer-v2-date-range-filter__overlay,.calendar-solution-viewer-v2-weeks-selector__list){
+  color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark]:has(.solution-viewer-header) .employees-picker__list-item::before,
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-employees-filter__list-item::before{
+  background-image:linear-gradient(270deg,var(--rq-raised),transparent)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-search__section,.calendar-solution-viewer-v2-sum-hint__key,
+  .calendar-solution-viewer-v2-weekday-selector__day,
+  .calendar-solution-viewer-v2-weeks-selector__trigger,.calendar-solution-viewer-v2-weeks-selector__week){
+  color:var(--rq-ink)!important;background-color:var(--rq-card)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-date-range-filter__summary,
+  .calendar-solution-viewer-v2-weeks-selector__trigger_open,.calendar-solution-viewer-v2-weeks-selector__week:is(:hover,:focus-within)){
+  background-color:var(--rq-link-bg)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-date-range-filter__title{color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-weekday-selector__day:hover:enabled{border-color:var(--rq-focus)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-weekday-selector__day.calendar-solution-viewer-v2-weekday-selector__day_selected{
+  color:var(--rq-on-primary)!important;background-color:var(--rq-primary)!important;border-color:var(--rq-primary)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-date-range-filter__label,.calendar-solution-viewer-v2-date-range-filter__close,
+  .calendar-solution-viewer-v2-weeks-selector__label,.calendar-solution-viewer-v2-weeks-selector__week-dates){color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-date-range-filter__reset,.calendar-solution-viewer-v2-date-range-filter__close:hover,
+  .calendar-solution-viewer-v2-weeks-selector__trigger svg){color:var(--rq-link)!important}
+
 /* The old grid wraps a row in a drag target. V2 applies the state to the row itself.
    Carry that state through opaque cells without recolouring route dots or map markers. */
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__route_added,.solver-active-route__order_added,
+  .calendar-routes__route_added,.calendar-active-route__order_added,.calendar-solution-viewer-v2-routes__route_draft-affected,
+  .calendar-solution-viewer-v2-active-route__row_added,.calendar-solution-viewer-v2-active-route__row_changed,
+  .calendar-solution-viewer-v2-active-route__row_draft-affected,.calendar-solution-viewer-v2-dropped-locations__row_added,
+  .calendar-solution-viewer-v2-dropped-locations__row_changed,.calendar-solution-viewer-v2-dropped-locations__row_draft-affected,
   .solver-v2-routes__route_changed,.solver-v2-active-route__row_changed,.solver-v2-dropped-orders__row_changed){
   --rq-plan-row:var(--rq-warning-bg);
 }
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-routes__route,.solver-active-route__order,.solver-orders__order,
+  .calendar-routes__route,.calendar-active-route__order,.calendar-dropped-locations__location,
+  .calendar-solution-viewer-v2-routes__route,.calendar-solution-viewer-v2-active-route__row,.calendar-solution-viewer-v2-dropped-locations__row,
   .solver-v2-routes__route,.solver-v2-active-route__row,.solver-v2-dropped-orders__row):is(:hover,:focus){
   --rq-plan-row:var(--rq-hover);
 }
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer,.calendar-solution-viewer-v2) :is(.calendar-routes__route_active,
+  .calendar-active-route__order_active,.calendar-active-route__order_selected,.calendar-dropped-locations__location_active,
+  .calendar-dropped-locations__location_selected,.calendar-solution-viewer-v2-routes__route_active,
+  .calendar-solution-viewer-v2-active-route__row_selected,.calendar-solution-viewer-v2-dropped-locations__row_selected),
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) :is(.solver-routes__route_active,
   .solver-active-route__order_active,.solver-active-route__order_selected,.solver-orders__order_active,.solver-orders__order_selected,
   .solver-v2-routes__route_active,.solver-v2-active-route__row_selected,.solver-v2-dropped-orders__row_selected){
   --rq-plan-row:var(--rq-link-bg);--rq-plan-accent:inset 3px 0 var(--rq-focus);
 }
-html[data-rq-cabinet][data-rq-theme=dark] .solver .solver-data-grid .react-grid-Cell--selected{--rq-plan-row:var(--rq-link-bg)}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver .solver-data-grid,.solution-viewer-data-grid) .react-grid-Cell--selected{--rq-plan-row:var(--rq-link-bg)}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solution-viewer,.calendar-solution-viewer-v2) .solution-viewer-data-grid :is(.react-grid-Row,.react-grid-Cell:not(.react-grid-Cell--selected),.react-grid-Cell__value),
 html[data-rq-cabinet][data-rq-theme=dark] .solver .solver-data-grid :is(.react-grid-Row,.react-grid-Cell:not(.react-grid-Cell--selected),.react-grid-Cell__value),
 html[data-rq-cabinet][data-rq-theme=dark] .solver-v2 .solver-v2-panel .bb-ui-data-table-2__tbody :is(.bb-ui-data-table-2__tr,.bb-ui-data-table-2__td){
   background-color:var(--rq-plan-row,var(--rq-card))!important;
 }
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-data-grid .react-grid-Cell:first-child .react-grid-Cell__value,
+  .solution-viewer-data-grid .react-grid-Cell:first-child .react-grid-Cell__value,
   .solver-v2-panel .bb-ui-data-table-2__tbody .bb-ui-data-table-2__td:first-child){box-shadow:var(--rq-plan-accent,revert)}
 html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel :is(.solver-v2-active-route_empty-drop-target,
   .solver-v2-dropped-orders_drop-target,.solver-v2-routes__route_drop-target,.bb-ui-data-table-2__tr_placeholder,
@@ -374,10 +455,13 @@ html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel :is(.solver-v2-droppe
 html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-panel .bb-ui-data-table-2__tbody .bb-ui-data-table-2__spacer-row{
   background-color:var(--rq-plan-row,var(--rq-card))!important;
 }
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-copy-cell__icon-container,
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon-container{background-color:var(--rq-plan-row,var(--rq-card))!important}
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-copy-cell__cell-fade,
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__cell-fade{
   background-image:linear-gradient(270deg,var(--rq-plan-row,var(--rq-card)),transparent)!important;
 }
+html[data-rq-cabinet][data-rq-theme=dark] .calendar-copy-cell__icon,
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon{color:var(--rq-link)!important}
 
 /* Only the v2 base tile pane. Never filter markers, vehicle tracks, photos,

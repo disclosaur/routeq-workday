@@ -300,12 +300,208 @@ html[data-rq-cabinet][data-rq-theme=dark] .map-couriers-positions-table__row_hov
 }
 html[data-rq-cabinet][data-rq-theme=dark] .settings-button__overlay.bb-ui-tooltip{background-color:transparent!important}
 html[data-rq-cabinet][data-rq-theme=dark] .settings-button__overlay .bb-ui-tooltip__icon{color:var(--rq-raised)!important}
-html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row:hover,.bb-ui-columns-settings-row_isDragging,
-  .column-settings-overlay__footer .button-v2_priority_secondary){
+html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row:hover,.bb-ui-columns-settings-row_isDragging){
   color:var(--rq-ink)!important;background-color:var(--rq-hover)!important;border-color:var(--rq-control)!important;
 }
-html[data-rq-cabinet][data-rq-theme=dark] :is(.bb-ui-columns-settings-row_isLocked,.column-settings-overlay__footer .button-v2_priority_secondary:disabled){
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-columns-settings-row_isLocked{
   color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.column-settings-overlay__filter,.solver-v2-columns-settings-overlay__additional-settings,
+  .calendar-column-settings-overlay__filter,.calendar-columns-settings__filter){
+  color:var(--rq-copy)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.column-settings-overlay__footer,.solver-v2-columns-settings-overlay__footer,
+  .calendar-column-settings-overlay__footer,.calendar-columns-settings__footer) .button-v2_priority_secondary{
+  color:var(--rq-link)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+  &:enabled:is(:hover,:focus-visible){color:var(--rq-ink)!important;background-color:var(--rq-hover)!important}
+  &:disabled{color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important}
+}
+
+/* Monitoring > Date and actions. The rounded surface is inside the portal.
+   Keep both wrappers transparent without clipping the calendar or lists. */
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-title__actions-container
+  .bb-ui-button_priority_secondary:enabled:not(.bb-ui-button_disabled) .bb-ui-button__icon{color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .create-route-modal,
+html[data-rq-cabinet][data-rq-theme=dark]:has(.dashboard-title__actions-container [data-test-anchor="delete-routes"])
+  [role=dialog]:has(.dialog__content #dialog-remove-submit.bb-ui-button_negative){
+  background-color:transparent!important;
+  & :is(.modal-base__container,.dialog__content){
+    color:var(--rq-ink)!important;background-color:var(--rq-card)!important;
+    box-shadow:0 0 0 1px var(--rq-line),0 12px 32px var(--rq-shadow)!important;
+  }
+  & :is(.modal-base__title,.dialog__title){color:var(--rq-ink)!important}
+  & :is(.dialog__subtitle,.bb-ui-close-button__icon){color:var(--rq-sub)!important}
+  & .bb-ui-close-button:is(:hover,:focus-visible) .bb-ui-close-button__icon{color:var(--rq-ink)!important}
+}
+html[data-rq-cabinet][data-rq-theme=dark] .create-route-modal{
+  & .modal-base__footer_has-border{border-color:var(--rq-line)!important}
+  & .modal-base__paranja-container .paranja{background-color:var(--backdrop)!important}
+  & .bb-ui-drop-down{background-color:transparent!important}
+  & .bb-ui-drop-down__menu-notice{color:var(--rq-sub)!important}
+  /* Match text follows the option foreground, including the selected row. */
+  & :is(.select-option_is-searching,.select-option__highlight-text){color:inherit!important}
+  & .select-option__highlight-text{font-weight:700;text-decoration:underline}
+}
+
+/* Monitoring > Import. Routes use a modal and an unprefixed select.
+   The other imports open in the current page and share the preview grid. */
+html[data-rq-cabinet][data-rq-theme=dark] .import-modal:has([data-test-anchor="routes-tab"],.planning-setting__fieldset__field_select){
+  background-color:var(--rq-card)!important;
+  & .import-sidebar{background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important}
+  & .import-sidebar__tab{color:var(--rq-copy)!important}
+  & .import-sidebar__tab-subtitle{color:var(--rq-sub)!important}
+  & .import-sidebar__tab:not(.import-sidebar__tab_disabled):is(:hover,:focus-visible),
+  & .button3_theme_normal:enabled:hover{background-color:var(--rq-hover)!important}
+  & .import-sidebar__tab.import-sidebar__tab_active{
+    color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;
+    box-shadow:inset 4px 0 var(--rq-focus);
+  }
+  & .import-sidebar__tab_active::before{background-color:var(--rq-focus)!important}
+  & .import-sidebar__tab_disabled,& .import-sidebar__tab_disabled:hover{
+    color:var(--rq-disabled)!important;background-color:transparent!important;
+  }
+  & :is(.import-sidebar__tab_error,.import-sidebar__tab-subtitle_error,.import-sidebar__tab_error .import-sidebar__tab-subtitle){
+    color:var(--rq-error)!important;
+  }
+  & .modal-footer-button{
+    color:var(--rq-copy)!important;background-color:var(--rq-button)!important;border-color:var(--rq-control)!important;
+    &:enabled:is(:hover,:focus-visible){background-color:var(--rq-hover)!important}
+    &.modal-footer-button_action:enabled{
+      color:var(--rq-on-primary)!important;background-color:var(--rq-primary)!important;border-color:var(--rq-primary)!important;
+      &:hover{background-color:var(--rq-primary-hover)!important}
+    }
+    &:is(:disabled,.modal-footer-button_action-disabled,.modal-footer-button_simple-disabled){
+      color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important;
+    }
+  }
+  & .planning-setting__examples{
+    color:var(--rq-ink)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important;
+  }
+  & :is(.planning-setting__file__title,.import-sidebar__external-link,.import-sidebar__link-icon){color:var(--rq-link)!important}
+  & .import-sidebar__link-icon path[stroke]:not([stroke=none]){stroke:currentColor!important}
+  & .planning-setting__file:is(:hover,:focus-visible) .planning-setting__file__title{
+    color:var(--rq-ink)!important;text-decoration:underline;
+  }
+  & .planning-setting__fieldset__field_select{
+    & [class$="-control"]{
+      background-color:var(--rq-inset)!important;color:var(--rq-ink)!important;border-color:var(--rq-control)!important;
+      &:is(:hover,:focus-within){border-color:var(--rq-focus)!important}
+      &:focus-within{box-shadow:0 0 0 1px var(--rq-focus)!important}
+    }
+    & [class$="-singleValue"]{color:var(--rq-ink)!important}
+    & .dropdown-icon path:not([fill=none]){fill:var(--rq-sub)!important}
+    & [class$="-menu"]{
+      background-color:var(--rq-raised)!important;box-shadow:0 0 0 1px var(--rq-line),0 8px 18px var(--rq-shadow)!important;
+    }
+    /* Some platforms expose focus/selection only through the option fill.
+       Tint it without erasing the difference or relying on generated hashes. */
+    & [role=option]:not([aria-selected=true]):not(:hover){
+      --rq-option-tint:color-mix(in srgb,var(--rq-bg) 70%,transparent);
+      background-image:linear-gradient(var(--rq-option-tint),var(--rq-option-tint))!important;
+    }
+    & [role=option][aria-selected=true]{color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important}
+    /* react-select omits aria-selected on macOS. Match only the two known status choices. */
+    & [role=option][aria-selected=true],
+    &:has(input[name=initial-status][value=new]) [role=option]:first-child:nth-last-child(2):not([aria-selected]),
+    &:has(input[name=initial-status][value=confirmed]) [role=option]:last-child:nth-child(2):not([aria-selected]){
+      box-shadow:inset 3px 0 var(--rq-focus)!important;
+    }
+  }
+  & .paranja{background-color:var(--backdrop)!important}
+  & .import-modal__loader-text{color:var(--rq-ink)!important}
+  & .import-map__stub-no-orders{background-color:var(--rq-raised)!important;color:var(--rq-ink)!important}
+}
+@media (forced-colors:none){
+  html[data-rq-cabinet][data-rq-theme=dark] .import-modal:has([data-test-anchor="routes-tab"]) .import-sidebar__tab img[alt="not ready to solve icon"]{
+    filter:brightness(.62);
+  }
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.import-orders-items,.import-pay-info,.import-sms-delivery-confirmation){
+  & :is(.import-orders-items-header,.import-orders-items-header__title,.import-orders-items-intro-screen__title,
+    .import-pay-info-header,.import-pay-info-header__title,.import-pay-info-intro-screen__title,
+    .import-sms-delivery-confirmation-header,.import-sms-delivery-confirmation-header__title,.import-sms-delivery-confirmation-intro-screen__title){
+    color:var(--rq-ink)!important;
+  }
+  & :is(.import-orders-items-intro-screen__description,.import-pay-info-intro-screen__description,
+    .import-sms-delivery-confirmation-intro-screen__description){color:var(--rq-sub)!important}
+  & .bb-ui-external-link{color:var(--rq-link)!important}
+  & .bb-ui-button_priority_secondary:enabled:not(.bb-ui-button_disabled) .bb-ui-button__icon{color:var(--rq-link)!important}
+  & .bb-ui-button_priority_primary:enabled:not(.bb-ui-button_disabled) .bb-ui-button__icon{color:var(--rq-on-primary)!important}
+  & .bb-ui-button:is(:disabled,.bb-ui-button_disabled) .bb-ui-button__icon{color:var(--rq-disabled)!important}
+  & :is(.import-orders-items-table-screen__notifications,.import-pay-info-table-screen__notifications,
+    .import-sms-delivery-confirmation-table-screen__notifications,.import-footer){border-color:var(--rq-line)!important}
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.import-modal:has([data-test-anchor="routes-tab"]),.import-orders-items,
+  .import-pay-info,.import-sms-delivery-confirmation){
+  & .file-dnd-layout__drag{
+    background-color:var(--rq-link-bg)!important;color:var(--rq-link)!important;border-color:var(--rq-focus)!important;
+  }
+  & :is(.file-dnd-layout__icon,.file-dnd-layout__drag-text){color:var(--rq-link)!important}
+  & .table-notification-container{
+    & :is(.notifications,.notification,.group__head,.react-grid-Container,.data-grid-add-row){
+      background-color:var(--rq-card)!important;color:var(--rq-copy)!important;border-color:var(--rq-line)!important;
+    }
+    & :is(.group__head_open,.notification_active){background-color:var(--rq-link-bg)!important;color:var(--rq-ink)!important}
+    & :is(.group__head,.notification,.data-grid-add-row):hover{background-color:var(--rq-hover)!important}
+    & :is(.group__head-count-value,.data-grid-table__column-description){color:var(--rq-sub)!important}
+    & :is(.group__export-button,.notification__action){color:var(--rq-link)!important}
+    & :is(.exist-routes-warning,.exist-routes-warning__warning__title){
+      color:var(--rq-warning)!important;background-color:var(--rq-warning-bg)!important;
+    }
+    & :is(.data-grid-table__notification_warn,.data-grid-table__notification_error){
+      --rq-issue-bg:var(--rq-warning-bg);--rq-issue-ink:var(--rq-warning);
+      &.data-grid-table__notification_error{--rq-issue-bg:var(--rq-error-bg);--rq-issue-ink:var(--rq-error)}
+      &,& .react-grid-Cell__value{color:var(--rq-issue-ink)!important;background-color:var(--rq-issue-bg)!important}
+    }
+    & .data-grid-table__notification_active::before{
+      background:transparent!important;box-shadow:inset 0 0 0 2px var(--rq-focus);
+    }
+    & .data-grid-table-row__active-line{border-color:var(--rq-focus)!important}
+  }
+  & .react-contextmenu{
+    background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
+    & .react-contextmenu-item{color:var(--rq-ink)!important;border-color:var(--rq-line)!important}
+    & :is(.react-contextmenu-item--active,.react-contextmenu-item--selected,.react-contextmenu-item:hover){
+      background-color:var(--rq-hover)!important;
+    }
+    & .react-contextmenu-item--disabled{color:var(--rq-disabled)!important;background-color:var(--rq-inset)!important}
+  }
+}
+/* The progress dialog outlives the importer. Preserve notification level stripes. */
+html[data-rq-cabinet][data-rq-theme=dark] .dashboard-loading-modal{
+  background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;
+  & .dashboard-loading-modal__message{color:var(--rq-ink)!important}
+}
+html[data-rq-cabinet][data-rq-theme=dark]:has(.dashboard) .notifications-manager{
+  background-image:none!important;
+  & .notification-wrap{background-color:var(--rq-raised)!important;color:var(--rq-ink)!important}
+  & .notification-wrap__header{color:var(--rq-ink)!important}
+  & .notification-wrap__body{color:var(--rq-copy)!important}
+}
+/* Route address matching. Leave map pixels, pins and accuracy colours alone. */
+html[data-rq-cabinet][data-rq-theme=dark] .import-modal:has([data-test-anchor="routes-tab"]) .import-map{
+  & :is(.geo-coding-bar,.geo-coding-panel,.geo-coding-panel__row,.geo-coding-section__head,
+    .geo-coding-match__point,.geo-coding-match__sub-child,.geo-coding-match__geocode-button,
+    .geo-coding-suggest__address__menu,.filter-button__button){
+    background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+  }
+  & :is(.geo-coding-section__head_isOpen,.geo-coding-match__point_selected,.geo-coding-match__sub-child_active,.filter-button__button_isActive){
+    background-color:var(--rq-link-bg)!important;color:var(--rq-link)!important;
+  }
+  & :is(.geo-coding-section__head,.geo-coding-match__sub-child,.geo-coding-match__geocode-button:enabled,.filter-button__button):hover,
+  & .geo-coding-match__main:hover ~ .geo-coding-match__clients-list > .geo-coding-match__sub-child{background-color:var(--rq-hover)!important}
+  & :is(.geo-coding-section__head-title,.geo-coding-section__head-count){opacity:1}
+  & :is(.geo-coding-panel__column_left,.geo-coding-section__head-title,.geo-coding-section__head-count,.geo-coding-notification__search-label,
+    .geo-coding-match__title_empty,.geo-coding-match__geocode-button:disabled){
+    color:var(--rq-sub)!important;
+  }
+  & :is(.geo-coding-suggest__address__control,.geo-coding-notification__loader-container){
+    color:var(--rq-ink)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-control)!important;
+  }
+  & .geo-coding-suggest__error-message{color:var(--rq-error)!important}
+  & .geo-coding-match__sub-child::before{background-color:var(--rq-line)!important}
+  & .geo-coding-match__geocode-button:enabled:hover{--rq-match-edge:var(--rq-hover)}
+  & .geo-coding-match__geocode-button::after{background-image:linear-gradient(to right,transparent,var(--rq-match-edge,var(--rq-raised)))!important}
 }
 
 /* Planning owns its page background and the frames around the tables and map.
@@ -383,18 +579,77 @@ html[data-rq-cabinet][data-rq-theme=dark] .solution-viewer-data-grid .react-load
   --base-color:var(--rq-inset);--highlight-color:var(--rq-hover);
 }
 
-/* The calendar filter popovers are mounted outside the page container. */
+/* Planning tools are mounted under body. The wrapper must stay clear around
+   the arrow and rounded corners. Only the inner panels paint a surface. */
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-tooltip:has(.solver-v2-overlay,.solver-v2-columns-settings-overlay,
+  .column-settings-overlay,.tags-filter__container,.calendar-columns-settings__footer,.calendar-column-settings-overlay,
+  .calendar-solution-viewer-v2-zones__overlay,.calendar-solution-viewer-v2-search__overlay,
+  .calendar-solution-viewer-v2-additional-filters__body,.calendar-solution-viewer-v2-employees-filter__overlay-content,
+  .calendar-solution-viewer-v2-date-range-filter__overlay,.filters-overlay__overlay-content,.employees-picker__list,
+  .solver-v2-filter__banned-tooltip-content){
+  background-color:transparent!important;
+  & .bb-ui-tooltip__icon{color:var(--rq-raised)!important}
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-overlay,.calendar-solution-viewer-v2-zones__overlay,
+  .calendar-solution-viewer-v2-search__overlay,.tags-filter__divider){
+  background-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-overlay__section,.calendar-solution-viewer-v2-zones__section,
+  .calendar-solution-viewer-v2-search__section,.tags-filter__overlay_title,.solver-v2-filter__banned-tooltip-content){
+  background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-filter__top-shadow,.tags-filter__top-shadow){
+  background-image:linear-gradient(to bottom,var(--rq-raised),transparent)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .tags-filter__bottom-shadow{
+  background-image:linear-gradient(to top,var(--rq-raised),transparent)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-zones__item,.calendar-solution-viewer-v2-zones__item,
+  .calendar-solution-viewer-v2-employees-filter__list-item):is(:hover,:focus-within){
+  background-color:var(--rq-hover)!important;--rq-plan-edge:var(--rq-hover);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-overlay,.calendar-solution-viewer-v2-zones__overlay,
+  .calendar-solution-viewer-v2-employees-filter__overlay-content) .bb-ui-eye-checkbox__eye_theme_default{
+  color:var(--rq-sub)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-overlay,.calendar-solution-viewer-v2-zones__overlay,
+  .calendar-solution-viewer-v2-employees-filter__overlay-content) .bb-ui-eye-checkbox__eye_theme_default.bb-ui-eye-checkbox__eye_checked{
+  color:var(--rq-link)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-grid-preset-button{color:var(--rq-link)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-grid-preset-button:is(:hover,:focus-visible){
+  background-color:var(--rq-hover)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-grid-preset-button.solver-v2-grid-preset-button_selected{
+  background-color:var(--rq-link-bg)!important;color:var(--rq-link)!important;box-shadow:inset 0 0 0 1px var(--rq-link);
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-additional-filters__body,.filters-overlay__body,.solver-v2-overlay,.tags-filter__container)
+  :is(.bb-ui-shortcut__container,.bb-ui-shortcut__shortcut){
+  background-color:var(--rq-inset)!important;color:var(--rq-copy)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solution-viewer) .search-suggest__address__control{
+  background-color:var(--rq-inset)!important;color:var(--rq-ink)!important;border-color:var(--rq-control)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solution-viewer) .search-suggest__address__placeholder,
+html[data-rq-cabinet][data-rq-theme=dark] .solver-v2-search__option-meta{color:var(--rq-sub)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .bb-ui-search-input__option--is-selected .solver-v2-search__option-meta{color:inherit!important}
+
+/* Calendar-specific controls. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-additional-filters__body,.filters-overlay__body)
+  :is(.bb-ui-cell_priority_primary,.bb-ui-cell__cell-title,.calendar-solution-viewer-v2-additional-filters__description){
+  color:var(--rq-ink)!important;
+}
 html[data-rq-cabinet][data-rq-theme=dark]:has(.solution-viewer-header) :is(.filters-overlay__overlay-content .filters-overlay__body,.employees-picker__list>div),
 html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-employees-filter__list>div,.calendar-solution-viewer-v2-sum-hint,
-  .calendar-solution-viewer-v2-additional-filters__body,.calendar-solution-viewer-v2-search__overlay,
+  .calendar-solution-viewer-v2-additional-filters__body,
   .calendar-solution-viewer-v2-date-range-filter__overlay,.calendar-solution-viewer-v2-weeks-selector__list){
   color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-line)!important;
 }
 html[data-rq-cabinet][data-rq-theme=dark]:has(.solution-viewer-header) .employees-picker__list-item::before,
 html[data-rq-cabinet][data-rq-theme=dark] .calendar-solution-viewer-v2-employees-filter__list-item::before{
-  background-image:linear-gradient(270deg,var(--rq-raised),transparent)!important;
+  background-image:linear-gradient(270deg,var(--rq-plan-edge,var(--rq-raised)),transparent)!important;
 }
-html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-search__section,.calendar-solution-viewer-v2-sum-hint__key,
+html[data-rq-cabinet][data-rq-theme=dark] :is(.calendar-solution-viewer-v2-sum-hint__key,
   .calendar-solution-viewer-v2-weekday-selector__day,
   .calendar-solution-viewer-v2-weeks-selector__trigger,.calendar-solution-viewer-v2-weeks-selector__week){
   color:var(--rq-ink)!important;background-color:var(--rq-card)!important;border-color:var(--rq-line)!important;
@@ -464,6 +719,84 @@ html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__ce
 html[data-rq-cabinet][data-rq-theme=dark] .calendar-copy-cell__icon,
 html[data-rq-cabinet][data-rq-theme=dark] :is(.solver,.solver-v2) .copy-cell__icon{color:var(--rq-link)!important}
 
+/* Export steps replace one another inside a portalled dialog. A painted
+   wrapper would show through the rounded corners of the actual panel. */
+html[data-rq-cabinet][data-rq-theme=dark] [role=dialog]:has(> :is(.solver-v2-export-modal,
+  .calendar-solution-viewer-v2-export-modal,.export-modal,.export-modal__content,.export-dashboard,.export-to-monitoring)){
+  background-color:transparent!important;border-radius:16px;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-export-modal,.calendar-solution-viewer-v2-export-modal,
+  .export-modal__content,.export-dashboard,.export-to-monitoring){
+  background-color:var(--rq-card)!important;color:var(--rq-ink)!important;
+  --err-color:var(--rq-error);
+
+  & .bb-ui-counter_theme_light{
+    color:var(--rq-link)!important;background-color:var(--rq-link-bg)!important;
+  }
+  & .styled-link{color:var(--rq-link)!important}
+  & .styled-link:is(:hover,:focus-visible){color:var(--rq-ink)!important;text-decoration:underline}
+  & .bb-ui-close-button__icon{color:var(--rq-sub)!important}
+  & .bb-ui-close-button:is(:hover,:focus-visible) .bb-ui-close-button__icon{color:var(--rq-link)!important}
+  & .bb-ui-button_priority_secondary:enabled .bb-ui-button__icon{color:var(--rq-link)!important}
+  & .bb-ui-button_priority_secondary:disabled .bb-ui-button__icon{color:var(--rq-disabled)!important}
+  & :is(.duplicate-header-switcher,.solver-v2-duplicate-header-switcher,.solver-v2-only-visible-routes-switcher__text,
+    .solver-v2-export-monitoring__summary-title,.solver-v2-export-monitoring__summary-fieldset-label,
+    .export-monitoring-prepare__row-title,.export-monitoring-prepare__row-fieldset-label,.export-to-monitoring__row-title,
+    .calendar-solution-viewer-v2-export-to-monitoring__row dt){color:var(--rq-copy)!important}
+  & :is(.solver-v2-export-monitoring__summary,.export-monitoring-prepare__row,.export-to-monitoring__row,
+    .calendar-solution-viewer-v2-export-to-monitoring__row){border-color:var(--rq-line)!important}
+  & :is(.solver-v2-export-json__caption,.json-export__section-header,
+    .solver-v2-export-monitoring__summary-status-message){color:var(--rq-sub)!important}
+  & .solver-v2-export-json__url-container{
+    color:var(--rq-copy)!important;background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important;
+  }
+  & :is(.solver-v2-export-internal__text,.internal-export__status-text,.solver-v2-export-monitoring__success-text,
+    .export-monitoring-prepare__success-text){color:var(--rq-active)!important}
+  & :is(.solver-v2-export-warning,.export-monitoring-warning,.json-export__error){
+    background-color:var(--rq-error-bg)!important;color:var(--rq-error)!important;
+  }
+  & :is(.solver-v2-export-warning,.export-monitoring-warning) a[href]{color:var(--rq-link)!important}
+  & :is(.solver-v2-export-internal_error .solver-v2-export-internal__text,.internal-export_error .internal-export__status-text,
+    .solver-v2-export-monitoring__summary-status-message_error,.solver-v2-export-monitoring__export-state_error,
+    .export-monitoring-prepare__state-message_state_error,.export-monitoring-prepare__export-state_error,
+    .request-pool-export__error,.calendar-solution-viewer-v2-export-to-monitoring-footer__error,
+    .calendar-solution-viewer-v2-export-dashboard__options > [role=alert]){color:var(--rq-error)!important}
+
+  & .bb-ui-export-big-button{
+    --rq-export-title:var(--rq-ink);--rq-export-icon:var(--rq-link);--rq-export-caption:var(--rq-sub);
+    color:var(--rq-ink)!important;background-color:var(--rq-raised)!important;border-color:var(--rq-control)!important;
+  }
+  & .bb-ui-export-big-button:enabled:is(:hover,:focus-visible,.bb-ui-export-big-button_isLoading){
+    background-color:var(--rq-hover)!important;border-color:var(--rq-focus)!important;
+    --rq-export-caption:var(--rq-copy);
+  }
+  & .bb-ui-export-big-button:enabled:active{background-color:var(--rq-link-bg)!important}
+  & .bb-ui-export-big-button:disabled{
+    background-color:var(--rq-inset)!important;border-color:var(--rq-line)!important;
+    --rq-export-title:var(--rq-disabled);--rq-export-caption:var(--rq-disabled);--rq-export-icon:var(--rq-disabled);
+  }
+  & .bb-ui-export-big-button__text-title{color:var(--rq-export-title)!important}
+  & .bb-ui-export-big-button__text-subTitle{color:var(--rq-export-caption)!important}
+  & .bb-ui-export-big-button__icon{color:var(--rq-export-icon)!important}
+}
+
+/* React map controls in both planners. Leave the red pin and map art intact. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.solver-v2-map,.calendar-solution-viewer-v2-map,.solver .ymap3,.solution-viewer .ymap3,.import-modal .import-map .ymap3){
+  & .ymaps3x0-react--control-button:is(.calendar-solution-viewer-v2-map *,
+    .ymaps3x0-react--zoom-control-in,.ymaps3x0-react--zoom-control-out,
+    :has(.ymaps3x0-react--icon-zoom-in,.ymaps3x0-react--icon-zoom-out)){
+    background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+    &:enabled:hover{background-color:var(--rq-hover)!important}
+    &:is(:active,[aria-pressed=true]){
+      background-color:var(--rq-link-bg)!important;box-shadow:inset 0 0 0 1px var(--rq-link)!important;
+    }
+    &:focus-visible{outline:2px solid var(--rq-focus)!important;outline-offset:2px}
+  }
+  @media (forced-colors:none){
+    & :is(.ymaps3x0-react--icon-zoom-in,.ymaps3x0-react--icon-zoom-out){filter:brightness(0) invert(.9)}
+  }
+}
+
 /* Single route. The page owns the gutters even when there are no stops. */
 html[data-rq-cabinet][data-rq-theme=dark] :is(.courier[data-test-anchor="single-courier-page-view"],.courier-route-details,
   .courier-route-details__section,.courier-route-details__item,.courier-route-details-photo-gallery_fullScreen,
@@ -488,6 +821,24 @@ html[data-rq-cabinet][data-rq-theme=dark] .courier-route__route-settings .change
   background-color:var(--rq-inset)!important;color:var(--rq-sub)!important;
 }
 
+/* Edit-route picker. Keep destructive actions distinct through hover and focus. */
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__options-list{
+  background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;box-shadow:0 6px 24px var(--rq-shadow)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__option{
+  color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__option-container{
+  color:inherit!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__option:is(:hover,:focus-within){
+  background-color:var(--rq-hover)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__option_warning{color:var(--rq-error)!important}
+html[data-rq-cabinet][data-rq-theme=dark] [data-test-anchor="courier-route-picker"] .bb-ui-mini-picker__option_warning:is(:hover,:focus-within){
+  background-color:var(--rq-error-bg)!important;
+}
+
 /* Playback is a sibling of the map. Retain the player's disabled state. */
 html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control__container,.time-control){
   background-color:var(--rq-card)!important;color:var(--rq-ink)!important;border-color:var(--rq-line)!important;
@@ -508,6 +859,17 @@ html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.time-control_
   outline:2px solid var(--rq-focus)!important;outline-offset:4px;
 }
 
+/* StyledDataTable paints an important light background on the header itself. */
+html[data-rq-cabinet][data-rq-theme=dark] :is(.styled-data-table,.courier-route-table-v2) .react-grid-HeaderCell:is(:hover,.hovered,:focus-within){
+  background-color:var(--rq-hover)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.styled-data-table,.courier-route-table-v2) .react-grid-HeaderCell:is(:hover,.hovered,:focus-within) .styled-data-table__header-title{
+  color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] :is(.styled-data-table,.courier-route-table-v2) .react-grid-HeaderCell .styled-data-table__sort-icon{
+  color:var(--rq-link)!important;
+}
+
 /* The inner value and frozen column can both obscure row selection. */
 html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .styled-data-table__header-title{color:var(--rq-copy)!important}
 html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 :is(.empty-cell,.courier-route-table-v2__hint-info){color:var(--rq-sub)!important}
@@ -526,6 +888,28 @@ html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 .react-grid-Ro
 html[data-rq-cabinet][data-rq-theme=dark] .courier-route-table-v2 :is(.react-grid-Cell--frozen.rdg-last--frozen,.react-grid-HeaderCell--frozen:last-of-type)::after{
   background-image:linear-gradient(90deg,var(--rq-stop-bg,var(--rq-inset)),transparent)!important;
 }
+
+/* A route point opens a balloon on mouseenter. Its rows include padding
+   outside the cells, so let each cell share the background of its row. */
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .ymaps-2-1-79-balloon:has(.yandex-balloon-title,.yandex-balloon-content-table){
+  box-shadow:0 6px 24px var(--rq-shadow)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .ymaps-2-1-79-balloon:has(.yandex-balloon-title,.yandex-balloon-content-table)
+  :is(.ymaps-2-1-79-balloon__layout,.ymaps-2-1-79-balloon__content,.ymaps-2-1-79-balloon-content__footer),
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .ymaps-2-1-79-balloon:has(.yandex-balloon-title,.yandex-balloon-content-table) .ymaps-2-1-79-balloon__tail::after{
+  background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map :is(.yandex-balloon-title,.yandex-balloon-content-description){color:var(--rq-ink)!important}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .yandex-balloon-content-table .yandex-balloon-content-table__row{
+  background-color:var(--rq-raised)!important;color:var(--rq-ink)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .yandex-balloon-content-table .yandex-balloon-content-table__row:nth-child(odd){
+  background-color:var(--rq-card)!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .yandex-balloon-content-table .yandex-balloon-content-table__row > td{
+  background-color:inherit!important;color:inherit!important;
+}
+html[data-rq-cabinet][data-rq-theme=dark] .courier-route__map .yandex-balloon-content-table__highlight{color:var(--rq-sub)!important}
 
 /* Yandex Maps 2.1 controls in the route only. Keep the traffic indicator,
    numbered pins, samples, photos and track colours supplied by the app. */

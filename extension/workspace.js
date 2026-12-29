@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='0.10.10';
+const VERSION='0.10.14';
 if(window.top!==window)return;
 const mock=document.documentElement.hasAttribute('data-rq-fixture') && location.hostname!=='yandex.ru';
 if(mock && !['file:','http:','https:'].includes(location.protocol))return;
@@ -25,10 +25,11 @@ const q=(root,sel)=>root?.querySelector(sel);
 const qa=(root,sel)=>Array.from(root?.querySelectorAll(sel)||[]);
 const text=n=>n?.textContent?.trim().replace(/\s+/g,' ')||'';
 // The same local calendar and date bounds as the native planning history.
-function reportDay(){
+function localToday(){
   const d=new Date(),pad=n=>String(n).padStart(2,'0');
-  return safeDate()||[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 }
+const reportDay=()=>safeDate()||localToday();
 function dayURL(day){
   const u=new URL(base+'mvrp/task-history',location.origin);
   for(const [key,time] of [['taskCreatedAtFrom','00:00:00'],['taskCreatedAtTo','23:59:59']]){
@@ -260,12 +261,12 @@ function loadDay(){
   }
 }
 const space=()=>config.spaces[config.active];
-const safeDate=()=>{
-  const v=mock?'2026-12-23':new URL(location.href).searchParams.get('date');
-  if(!/^\d{4}-\d\d-\d\d$/.test(v||''))return '';
+function validDay(v){
+  if(!/^\d{4}-\d\d-\d\d$/.test(v||'')||v.startsWith('0000'))return '';
   const d=new Date(v+'T00:00:00Z');
   return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:'';
-};
+}
+const safeDate=()=>mock?'2026-12-23':validDay(new URL(location.href).searchParams.get('date'));
 const currentDay=()=>safeDate()?safeDate().split('-').reverse().join('.'):'Дата кабинета';
 const number=n=>{const v=text(n).replace(/\s/g,'');return /^\d+$/.test(v)?Number(v):null};
 let noteTimer;
@@ -274,18 +275,25 @@ function notice(message){
   if(!toast){toast=div('rq-ui');toast.id='rqwd-note';toast.setAttribute('role','status');document.body.append(toast)}
   toast.textContent=message;clearTimeout(noteTimer);noteTimer=setTimeout(()=>toast.remove(),3800);
 }
+const pendingSaves=new Set();
+// A storage notification invalidates old reads, not the result of our last write.
+let writeRevision=0;
 async function persist(action,block,details){
   if(!onDash())return;
-  const stamp=++revision,owner=company,initial=optIn;
+  revision++;
+  const stamp=++writeRevision,owner=company,initial=optIn;
   const snapshot=action&&initial?JSON.stringify(analytics.layout(space())):'';
   try{
     if(mock)localStorage.setItem(key,JSON.stringify(config));
-    else await chrome.storage.local.set({[key]:checked(config)});
-    if(stamp===revision)saveError=false;
-    // storage.onChanged may run before the promise resolves and increment revision.
+    else{
+      const saving=chrome.storage.local.set({[key]:checked(config)});
+      pendingSaves.add(saving);
+      try{await saving}finally{pendingSaves.delete(saving)}
+    }
+    if(stamp===writeRevision)saveError=false;
     if(action&&initial&&initial===optIn&&owner===company&&snapshot===JSON.stringify(analytics.layout(space())))
       hit(action,block,details);
-  }catch{if(stamp!==revision)return;saveError=true;notice('Браузер не сохранил настройки. Экспортируйте раскладку в JSON.')}
+  }catch{if(stamp!==writeRevision)return;saveError=true;notice('Браузер не сохранил настройки. Экспортируйте раскладку в JSON.')}
 }
 function sectionURL(k){
   if(k==='trips')return 'trips/'+company+base+reportDay();
@@ -711,8 +719,67 @@ function layout(){
   placeCards();
 }
 let toolbar;
+// The native date block can be hidden in any layout. Keep the URL as the
+// source of truth and let the host load all dashboard data for the new day.
+function dateControls(group){
+  group.setAttribute('role','group');group.setAttribute('aria-label','День мониторинга');
+  const field=el('input','rq-monitor-date');
+  field.type='date';field.required=true;field.max='9999-12-31';
+  field.setAttribute('aria-label','Дата мониторинга');
+  field.title='Выберите дату в календаре или введите её и нажмите Enter';
+  let switching=false,typing=false,tabbing=false;
+  async function go(day){
+    if(!onDash()||!config.enabled||!field.isConnected||toolbar?.field!==field)return;
+    const current=context();
+    field.value=reportDay();
+    if(switching||!validDay(day)||day===field.value)return;
+    switching=true;
+    try{
+      while(pendingSaves.size&&current())await Promise.allSettled([...pendingSaves]);
+      if(!current()||toolbar?.field!==field||!field.isConnected)return;
+      const warnings=[];
+      if(saveError)warnings.push('Раскладка не сохранилась.');
+      if(sections.get('create')?.frame?.isConnected)warnings.push('Открыто новое планирование. Несохранённые данные формы могут потеряться.');
+      if(warnings.length&&!confirm(warnings.join(' ')+' Сменить день?'))return;
+      const target=new URL(location.href);
+      target.searchParams.set('date',day);
+      location.assign(target.href);
+    }finally{switching=false}
+  }
+  function step(delta){
+    const day=new Date(reportDay()+'T00:00:00Z');
+    day.setUTCDate(day.getUTCDate()+delta);
+    go(day.toISOString().split('T')[0]);
+  }
+  // Chromium fires change for each digit in a populated date. Wait for a
+  // keyboard commit, but apply selections from the calendar immediately.
+  field.onkeydown=e=>{
+    // Tab can switch between date segments without leaving the field.
+    tabbing=e.key==='Tab';
+    if(e.key==='Escape'){
+      typing=false;field.value=reportDay();
+    }else if(e.key==='Enter'){
+      e.preventDefault();typing=false;go(field.value);
+    }else if((e.altKey&&e.key==='ArrowDown')||e.key===' '||e.key==='F4'){
+      typing=false;
+    }else if(/^([0-9]|ArrowUp|ArrowDown|Backspace|Delete)$/.test(e.key))typing=true;
+  };
+  field.onkeyup=()=>{tabbing=false};
+  field.onpointerdown=()=>{typing=false};
+  field.onchange=()=>{if(!typing)go(field.value)};
+  field.onblur=e=>{
+    if(!typing)return;
+    typing=false;
+    if(!tabbing&&group.contains(e.relatedTarget))field.value=reportDay();
+    else go(field.value);
+  };
+  group.append(button('‹',()=>step(-1),'rq-step','Предыдущий день'),field,
+    button('›',()=>step(1),'rq-step','Следующий день'),
+    button('Сегодня',()=>go(localToday()),'rq-today','Перейти на сегодня'));
+  return field;
+}
 function refreshBar(){
-  if(!toolbar||!bar.contains(toolbar.select)||!bar.contains(toolbar.edit)||!bar.contains(toolbar.sub)){
+  if(!toolbar||!bar.contains(toolbar.select)||!bar.contains(toolbar.edit)||!bar.contains(toolbar.sub)||!mock&&!bar.contains(toolbar.field)){
     const name=div('rq-brand'),copy=div('rq-brandcopy'),sub=div('rq-sub');
     const label=div('rq-brandtext','Мой рабочий день');
     label.setAttribute('role','heading');label.setAttribute('aria-level','1');
@@ -727,14 +794,14 @@ function refreshBar(){
     const edit=button('',()=>{editing=!editing;if(editing)hit('edit');paint()},'rq-primary');
     setup.append(edit,button('Штатный вид',disable,'rq-quiet'));
     bar.replaceChildren(name,setup);
-    toolbar={select,edit,sub};
+    toolbar={select,edit,sub,field:mock?null:dateControls(sub)};
   }
-  const {select,edit,sub}=toolbar;
-  const day=safeDate();
+  const {select,edit,sub,field}=toolbar;
+  const day=reportDay();
   if(toolbar.day!==day){
     toolbar.day=day;
-    const caption=day?new Date(day+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):currentDay();
-    sub.textContent=(mock?'Демо · ':'')+caption;
+    if(field)field.value=day;
+    else sub.textContent='Демо · '+new Date(day+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
   }
   const label=editing?'Готово':'Настроить';
   if(edit.textContent!==label)edit.textContent=label;
@@ -1111,7 +1178,7 @@ function entry(r,root){
   if(entryLink.href!==target)entryLink.href=target;
 }
 function changeCompany(r){
-  revision++;ready=false;confirmedLayout=null;
+  revision++;writeRevision++;pendingSaves.clear();ready=false;confirmedLayout=null;
   if(!r)globalThis.RQTheme?.setActive(false);
   unmount();launcher?.remove();entryLink?.remove();entryLink=null;
   document.getElementById('rqwd-note')?.remove();
@@ -1146,7 +1213,7 @@ function sync(){
   let repair=!root.classList.contains('rq-on-workday');
   if(repair)root.classList.add('rq-on-workday');
   if(bar.parentElement!==root){root.append(bar);repair=true}
-  if(!q(bar,'select'))repair=true;
+  if(!q(bar,'select')||!mock&&!bar.contains(toolbar?.field))repair=true;
   if(panel.parentElement!==document.body){document.body.append(panel);repair=true}
   if(editing&&!q(panel,'.rq-field'))repair=true;
   for(const [id,label] of Object.entries(extra)){

@@ -48,10 +48,61 @@ async function start(t,mock=false){
   const settle=()=>new Promise(resolve=>w.requestAnimationFrame(()=>w.requestAnimationFrame(()=>resolve())));
   const change=(node,value)=>{node.value=value;node.dispatchEvent(new w.Event('change'))};
   const button=text=>qa('.rq-btn').find(n=>n.textContent===text);
-  w.eval(client);
+  const navigations=[];
+  // Keep the live jsdom location for SPA changes and observe full page loads.
+  const location={
+    get href(){return w.location.href},get origin(){return w.location.origin},
+    get pathname(){return w.location.pathname},get hostname(){return w.location.hostname},
+    get protocol(){return w.location.protocol},assign:url=>navigations.push(url)
+  };
+  new w.Function('location',client)(location);
   await new Promise(resolve=>setImmediate(resolve));
-  return {w,doc,q,qa,button,change,stats,hide,tick,settle,save,store,key};
+  return {w,doc,q,qa,button,change,stats,hide,tick,settle,save,store,key,navigations};
 }
+test('Day navigation waits for later writes and warns on a failed last save despite earlier storage events',async t=>{
+  const {w,q,button,change,save,navigations}=await start(t);
+  const writes=[],warnings=[];
+  w.chrome.storage.local.set=data=>new Promise((resolve,reject)=>writes.push({resolve,reject,data}));
+  w.confirm=message=>{warnings.push(message);return false};
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const select=q('.rq-bar select');
+  change(select,'1');
+  button('›').click();
+  change(select,'2');
+  assert.equal(writes.length,2);
+  await save(writes[0].data);
+  writes[0].resolve();await flush();
+  assert.deepEqual(navigations,[]);
+  writes[1].reject(Error('save failed'));await flush();
+  assert.equal(warnings.length,1);assert.match(warnings[0],/Раскладка не сохранилась/);
+  assert.deepEqual(navigations,[]);
+  assert.equal(q('.rq-monitor-date').value,'2026-12-23');
+  change(select,'3');
+  button('›').click();
+  await save(writes[2].data);
+  writes[2].resolve();await flush();
+  assert.equal(warnings.length,1);
+  assert.deepEqual(navigations,[base+'dashboard?date=2026-12-24']);
+});
+test('A pending day selection cannot navigate another company or silently leave a planning form',async t=>{
+  const {w,q,button,change,navigations}=await start(t);
+  const warnings=[];
+  w.confirm=message=>{warnings.push(message);return false};
+  q('.rq-fast [aria-controls="rqwd-section-create"]').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  button('›').click();
+  assert.equal(warnings.length,1);assert.match(warnings[0],/планирование/);
+  assert.deepEqual(navigations,[]);
+  let done;
+  w.chrome.storage.local.set=()=>new Promise(resolve=>{done=resolve});
+  change(q('.rq-bar select'),'1');
+  const stale=button('›');
+  stale.click();
+  w.history.pushState({},'/',base.replace('/42/','/43/')+'dashboard');
+  done();await new Promise(resolve=>setImmediate(resolve));
+  stale.click();
+  assert.deepEqual(navigations,[]);
+});
 test('Stable controls, focus, scroll, repeated moves and external settings',async t=>{
   const {w,doc,q,qa,button,change,stats,save,store,key,settle}=await start(t);
   const orders=q('.rq-fast [aria-controls="rqwd-section-orders"]');

@@ -4,6 +4,10 @@ const {chromium}=require('playwright');
 const {checkPlanning}=require('./check-planning.cjs');
 const {checkCalendar}=require('./check-calendar.cjs');
 const {checkRoute}=require('./check-route.cjs');
+const {checkInteractions}=require('./check-interactions.cjs');
+const {checkMenus}=require('./check-planning-menus.cjs');
+const {checkImports}=require('./check-imports.cjs');
+const {checkActions}=require('./check-dashboard-actions.cjs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
@@ -77,7 +81,27 @@ async function check(browser,dir,reference){
     const planning=await checkPlanning(browser,current,contrast,false);
     const calendar=await checkCalendar(browser,current,contrast,false);
     const route=await checkRoute(browser,current,contrast,false);
+    const interactions=await checkInteractions(browser,current,contrast);
+    const menus=await checkMenus(browser,current,contrast);
+    const imports=await checkImports(browser,current,contrast);
+    const actions=await checkActions(browser,current,contrast);
+    console.log('Monitoring actions, minimum contrast',actions.stats);
+    console.log('Monitoring imports',imports.stats);
+    console.log('Planning menus and dialogs',menus.stats);
+    console.log('Interactive states, minimum contrast',interactions.min,'samples',interactions.count,'header',interactions.headerContrast);
     if(previous){
+      const oldActions=await checkActions(browser,previous,contrast,true);
+      assert.deepEqual(actions.light,oldActions.light);
+      console.log('Previous monitoring actions',oldActions.stats);
+      const oldImports=await checkImports(browser,previous,contrast,true);
+      assert.deepEqual(imports.light,oldImports.light);
+      console.log('Previous imports',oldImports.stats);
+      const oldMenus=await checkMenus(browser,previous,contrast,true);
+      assert.deepEqual(menus.light,oldMenus.light);
+      console.log('Previous planning menus and dialogs',oldMenus.stats);
+      const previousStates=await checkInteractions(browser,previous,contrast,true);
+      assert.deepEqual(interactions.light,previousStates.light);
+      console.log('Previous interactive states, minimum contrast',previousStates.min,'bright surfaces',previousStates.bright,'header',previousStates.headerContrast);
       const oldRoute=await checkRoute(browser,previous,contrast,true);
       assert.deepEqual(route.light,oldRoute.light);
       assert.deepEqual(route.native,oldRoute.native);

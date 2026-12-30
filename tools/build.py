@@ -13,7 +13,7 @@ SRC = ROOT / 'extension'
 FILES = """analytics.js cabinet.css frame.html frame.js history.js
 offscreen.html offscreen.js popup.css popup.html popup.js settings.js
 theme.css theme.js transport.js trips-gps.js trips-map.js trips.js worker.js
-workspace.css workspace.js""".split()
+workspace.css workspace.js plan-fact-core.js plan-fact-file.js plan-fact-api.js plan-fact-view.js""".split()
 NOTICES = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'PRIVACY.md']
 TAG_SHA = 'a0f6656adf44633b8cfe53b5f6f859224fa2e5f0f4d91182d26d3e042e8016d7'
 # Pin the complete SHA-256 of the public SubjectPublicKeyInfo, not just the Chromium ID.

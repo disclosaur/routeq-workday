@@ -88,6 +88,14 @@ class PackageTests(TestCase):
                 self.assertEqual(manifest['key'], template['key'])
                 self.assertNotIn('update_url', manifest)
                 self.assertEqual(manifest['permissions'], ['storage', 'offscreen'])
+                modules = [f'plan-fact-{part}.js' for part in ('core', 'file', 'api', 'view')]
+                owners = [s for s in manifest['content_scripts'] if 'workspace.js' in s.get('js', [])]
+                self.assertEqual(len(owners), 1)
+                self.assertEqual(owners[0].get('world', 'ISOLATED'), 'ISOLATED')
+                self.assertFalse(owners[0].get('all_frames'))
+                self.assertEqual(owners[0]['js'][-5:], modules + ['workspace.js'])
+                for module in modules:
+                    self.assertEqual(z.read(module), (build.SRC / module).read_bytes())
                 policy = manifest['content_security_policy']['sandbox']
                 url = 'https://mc.yandex.ru/watch/10001'
                 self.assertIn(f'connect-src {url} {url}/1;', policy)

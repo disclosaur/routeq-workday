@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='0.10.14';
+const VERSION='0.10.15';
 if(window.top!==window)return;
 const mock=document.documentElement.hasAttribute('data-rq-fixture') && location.hostname!=='yandex.ru';
 if(mock && !['file:','http:','https:'].includes(location.protocol))return;
@@ -1189,6 +1189,7 @@ function changeCompany(r){
 }
 function sync(){
   const r=route();
+  if(!mock)globalThis.RQWorkday.planFact?.sync(ready&&inScope(r)&&config.enabled);
   if(!inScope(r)){
     if(r||company)changeCompany(r);
     return;
